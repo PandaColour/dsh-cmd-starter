@@ -1,7 +1,7 @@
 {
   "name": "dsh-cmd-starter",
-  "version": "0.1.0",
-  "description": "Claude-Code style CLI scheduling bundle for DeepSeek Harness headless: --append-prompt, --resume, --continue, --output-format json, and model overrides.",
+  "version": "0.2.0",
+  "description": "Claude-Code style CLI scheduling bundle for DeepSeek Harness headless (dsh 0.2.x): --append-prompt, --resume, --continue, --name, and per-run model overrides, on top of the official --json run stream.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -18,20 +18,24 @@
   "scripts": {
     "build": "tsc -p tsconfig.json"
   },
+  "engines": {
+    "dsh": "^0.2.1-rc.2"
+  },
   "dependencies": {
     "commander": "^14.0.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/cordis-plugin-loader": "^1.0.0-rc.5",
-    "@deepseek-ai/dsh-agent": "^0.1.0-rc.6",
-    "@deepseek-ai/dsh-cmdline": "^0.1.0-rc.6",
-    "@deepseek-ai/dsh-home-paths": "^0.1.0-rc.5",
-    "@deepseek-ai/dsh-llm": "^0.1.0-rc.6",
-    "@deepseek-ai/dsh-session": "^0.1.0-rc.6",
-    "@deepseek-ai/dsh-session-query": "^0.1.0-rc.6",
-    "@deepseek-ai/dsh-system-prompt": "^0.1.0-rc.6",
-    "@deepseek-ai/schemastery": "^3.18.1"
+    "@deepseek-ai/cordis": "^4.0.5",
+    "@deepseek-ai/cordis-plugin-loader": "^1.0.6",
+    "@deepseek-ai/dsh-agent": "^0.2.1-rc.2",
+    "@deepseek-ai/dsh-cmdline": "^0.2.1-rc.2",
+    "@deepseek-ai/dsh-home-paths": "^0.2.1-rc.2",
+    "@deepseek-ai/dsh-llm": "^0.2.1-rc.2",
+    "@deepseek-ai/dsh-session": "^0.2.1-rc.2",
+    "@deepseek-ai/dsh-session-query": "^0.2.1-rc.2",
+    "@deepseek-ai/dsh-subagent": "^0.2.1-rc.2",
+    "@deepseek-ai/dsh-system-prompt": "^0.2.1-rc.2",
+    "@deepseek-ai/schemastery": "^3.18.5"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

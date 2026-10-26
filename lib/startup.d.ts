@@ -1,11 +1,21 @@
 /**
- * Claude-Code style command-line intake for the headless profile.
+ * Claude-Code style command-line intake for the headless profile, on dsh 0.2.x.
  *
- * Parses the task positional plus scheduling flags, then publishes a single
- * `cmdStartup` service the runner row consumes. The launcher provides
- * `ctx.cmdlineArgs` (the invocation's inner arguments) and `ctx.appExit`
- * (bounded exit request); `parseCmdline` runs this command's action on a
- * successful parse.
+ * The official `@deepseek-ai/dsh-headless` startup already parses the task
+ * positional, `--session-id`, `--json`, and `--help`. This plugin replaces that
+ * row (headless mode cannot host two argument parsers on one argv), so it keeps
+ * the official surface it still needs — the task positional and `--json` with
+ * exactly the official NDJSON semantics — and adds only the scheduling flags
+ * official headless does not provide:
+ *
+ *   - `--append-prompt`  per-run extra system-prompt text
+ *   - `-c, --continue`   resume the most recently created session
+ *   - `--resume <id>`    resume an exact session, by id or `--name` alias
+ *   - `--name <name>`    durable alias for this session
+ *   - `--provider/--model/--max-tokens/--effort` per-run model overrides
+ *
+ * Intentionally NOT re-exposed: `--session-id` (official spelling; use
+ * `--resume <id>`, which also resolves aliases) and the stdin task form (`-`).
  * @module dsh-cmd-starter/startup
  */
 import type { Context } from '@deepseek-ai/cordis';
@@ -27,8 +37,8 @@ export interface CmdStartupValues {
     continueLatest: boolean;
     /** Name this session under a durable alias (later: `--resume <name>`). */
     name?: string;
-    /** Output shape: plain text or a single JSON object on stdout. */
-    outputFormat: 'text' | 'json';
+    /** Emit the official newline-delimited run-event stream instead of the final text. */
+    json: boolean;
     /** Override the provider route for this run. */
     provider?: string;
     /** Override the model id for this run. */

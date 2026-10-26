@@ -1,9 +1,15 @@
 /**
- * Claude-Code style one-shot runner over the official headless profile.
+ * Claude-Code style one-shot runner over the dsh 0.2.x headless profile.
  *
  * Reads the `cmdStartup` service, resolves the session identity (fresh create,
- * exact `--resume`, or latest via `--continue`), runs one task to quiescence,
- * and prints either plain text or a JSON object carrying the session id.
+ * exact `--resume` by id or `--name` alias, or latest via `--continue`), runs
+ * one task to quiescence — waiting for background subagents the turn spawned —
+ * flushes the durable Session, and prints either the final assistant text
+ * (default) or the official newline-delimited run-event stream (`--json`).
+ *
+ * The drive loop mirrors the official `@deepseek-ai/dsh-headless` runner so the
+ * two differ only in the scheduling layer this plugin adds; the official row is
+ * replaced, not wrapped, because headless mode cannot host two runners.
  * @module dsh-cmd-starter
  */
 import type { Context } from '@deepseek-ai/cordis';

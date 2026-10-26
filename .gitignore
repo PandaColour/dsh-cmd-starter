@@ -10,3 +10,8 @@ node_modules/
 
 # Python
 __pycache__/
+
+# Local dev / smoke-test scratch
+.tools/
+.npm-cache/
+.dsh-test/

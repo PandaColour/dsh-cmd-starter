@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Python Popen scheduling for dsh-cmd-starter.
 
-Uses `dsh --profile headless --output-format json` so every run returns the
-session id, which a later `--resume` / `-c` / `--name` reuses. No Python SDK
+Uses `dsh --profile headless --json` so every run streams the official
+newline-delimited run events (`session` / `status` / `text` / `tool_call` /
+`tool_result` / `final`). The first `session` event carries the session id
+that a later `--resume` / `-c` / `--name` reuses; the terminal `final` event
+carries the same answer the default (non-JSON) mode prints. No Python SDK
 needed. The `RunResult` shape mirrors `panda-pipline`'s `AgentRunResult`
 (`text` / `session_id` / `returncode` / `error`), so the two can share a
 driver contract.
@@ -42,7 +45,7 @@ class Dsh:
         effort: Optional[str] = None,
         timeout: int = 900,
     ) -> RunResult:
-        args = ["dsh", "--profile", self.profile, "--output-format", "json"]
+        args = ["dsh", "--profile", self.profile, "--json"]
         for prompt in append_prompt or []:
             args += ["--append-prompt", prompt]
         if resume is not None:
@@ -66,19 +69,21 @@ class Dsh:
         except Exception as error:
             return RunResult("", self.last_session_id, -1, str(error))
 
-        data = _find_result_line(proc.stdout)
-        text = data.get("finalResponse") or "" if data else ""
-        session_id = (data.get("sessionId") if data else None) or self.last_session_id
-        error = None if proc.returncode == 0 else proc.stderr.strip() or proc.stdout.strip() or (
-            f"dsh exited with code {proc.returncode}"
+        session_id, text, stream_error = _parse_stream(proc.stdout)
+        session_id = session_id or self.last_session_id
+        error = None if proc.returncode == 0 else (
+            stream_error or proc.stderr.strip() or f"dsh exited with code {proc.returncode}"
         )
         self.last_session_id = session_id
         return RunResult(text, session_id, proc.returncode, error)
 
 
-def _find_result_line(stdout: str) -> Optional[dict]:
-    """Find the JSON line carrying `sessionId` in dsh's combined output."""
-    for line in reversed(stdout.splitlines()):
+def _parse_stream(stdout: str) -> tuple[Optional[str], str, Optional[str]]:
+    """Read the NDJSON run stream: session id, final answer, and a turn error."""
+    session_id: Optional[str] = None
+    text = ""
+    error: Optional[str] = None
+    for line in stdout.splitlines():
         line = line.strip()
         if not line:
             continue
@@ -86,9 +91,19 @@ def _find_result_line(stdout: str) -> Optional[dict]:
             data = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if isinstance(data, dict) and "sessionId" in data:
-            return data
-    return None
+        if not isinstance(data, dict):
+            continue
+        kind = data.get("type")
+        if kind == "session":
+            session_id = data.get("sessionId") or session_id
+        elif kind == "final":
+            text = data.get("text") or text
+        elif kind == "status" and data.get("phase") == "turn_end":
+            reason = data.get("reason") or {}
+            if isinstance(reason, dict) and reason.get("kind") == "error":
+                failure = reason.get("error") or {}
+                error = f"{failure.get('code', 'UNKNOWN')}: {failure.get('message', '')}"
+    return session_id, text, error
 
 
 if __name__ == "__main__":

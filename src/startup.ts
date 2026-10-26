@@ -1,11 +1,21 @@
 /**
- * Claude-Code style command-line intake for the headless profile.
+ * Claude-Code style command-line intake for the headless profile, on dsh 0.2.x.
  *
- * Parses the task positional plus scheduling flags, then publishes a single
- * `cmdStartup` service the runner row consumes. The launcher provides
- * `ctx.cmdlineArgs` (the invocation's inner arguments) and `ctx.appExit`
- * (bounded exit request); `parseCmdline` runs this command's action on a
- * successful parse.
+ * The official `@deepseek-ai/dsh-headless` startup already parses the task
+ * positional, `--session-id`, `--json`, and `--help`. This plugin replaces that
+ * row (headless mode cannot host two argument parsers on one argv), so it keeps
+ * the official surface it still needs — the task positional and `--json` with
+ * exactly the official NDJSON semantics — and adds only the scheduling flags
+ * official headless does not provide:
+ *
+ *   - `--append-prompt`  per-run extra system-prompt text
+ *   - `-c, --continue`   resume the most recently created session
+ *   - `--resume <id>`    resume an exact session, by id or `--name` alias
+ *   - `--name <name>`    durable alias for this session
+ *   - `--provider/--model/--max-tokens/--effort` per-run model overrides
+ *
+ * Intentionally NOT re-exposed: `--session-id` (official spelling; use
+ * `--resume <id>`, which also resolves aliases) and the stdin task form (`-`).
  * @module dsh-cmd-starter/startup
  */
 
@@ -34,8 +44,8 @@ export interface CmdStartupValues {
   continueLatest: boolean
   /** Name this session under a durable alias (later: `--resume <name>`). */
   name?: string
-  /** Output shape: plain text or a single JSON object on stdout. */
-  outputFormat: 'text' | 'json'
+  /** Emit the official newline-delimited run-event stream instead of the final text. */
+  json: boolean
   /** Override the provider route for this run. */
   provider?: string
   /** Override the model id for this run. */
@@ -52,14 +62,17 @@ const collect = (value: string, previous: string[] = []): string[] => [...previo
 function cmdCommand(): Command {
   return new Command()
     .name('dsh --profile <name>')
-    .description('Answer one task in headless mode, print the result, and exit. Claude-Code style scheduling flags follow.')
+    .description(
+      'Answer one task in headless mode, print the result, and exit. '
+      + 'Claude-Code style scheduling flags follow.',
+    )
     .helpOption('-h, --help', 'show this help')
     .argument('[task...]', 'the task text; multiple words are joined by spaces')
+    .option('--json', 'write newline-delimited run events to stdout instead of the final message')
     .option('--append-prompt <text>', 'append extra system-prompt text for THIS run only (repeatable)', collect)
     .option('--resume <sessionId>', 'resume an existing session by id or by a --name alias')
     .option('-c, --continue', 'resume the most recently created session')
     .option('--name <name>', 'name this session under a durable alias (later: --resume <name>)')
-    .option('--output-format <format>', 'stdout shape: text (default) or json', /^(text|json)$/, 'text')
     .option('--provider <name>', 'override the provider route for this run')
     .option('--model <name>', 'override the model id for this run')
     .option('--max-tokens <n>', 'per-request output-token cap', value => {
@@ -71,11 +84,11 @@ function cmdCommand(): Command {
     .addHelpText('after', `
 Examples:
   dsh --profile headless "run the tests"                      answer one task and exit
+  dsh --profile headless --json "run the tests"               emit the official run-event stream
   dsh --profile headless --append-prompt "be terse" "task"    append a per-run system-prompt note
-  dsh --profile headless --resume <id> "continue"             resume a persisted session
-  dsh --profile headless --name review --output-format json "review this"   name it, then --resume review
+  dsh --profile headless --resume <id> "continue"             resume a persisted session (id or alias)
+  dsh --profile headless --name review --json "review this"   name it, then --resume review
   dsh --profile headless -c "continue"                        resume the latest session
-  dsh --profile headless --output-format json "task"          emit JSON incl. sessionId
 `)
 }
 
@@ -84,13 +97,15 @@ export function apply(ctx: Context): void {
   const program = cmdCommand()
   program.action(() => {
     const task = program.args.join(' ')
-    if (task.trim() === '') program.error('error: a task is required, for example: dsh --profile headless "run the tests"')
+    if (task.trim() === '') {
+      program.error('error: a task is required, for example: dsh --profile headless "run the tests"')
+    }
     const opts = program.opts<{
       appendPrompt?: string[]
       resume?: string
       continue?: boolean
       name?: string
-      outputFormat: 'text' | 'json'
+      json?: boolean
       provider?: string
       model?: string
       maxTokens?: number
@@ -99,13 +114,16 @@ export function apply(ctx: Context): void {
     if (opts.resume !== undefined && opts.continue === true) {
       program.error('error: --resume and --continue are mutually exclusive')
     }
+    if (opts.name !== undefined && opts.name.trim() === '') {
+      program.error('error: --name needs a non-empty alias')
+    }
     ctx.provide(CMD_STARTUP_SERVICE, {
       task,
       appendPrompts: opts.appendPrompt ?? [],
       resumeSessionId: opts.resume,
       continueLatest: opts.continue === true,
       name: opts.name,
-      outputFormat: opts.outputFormat,
+      json: opts.json === true,
       provider: opts.provider,
       model: opts.model,
       maxTokens: opts.maxTokens,
