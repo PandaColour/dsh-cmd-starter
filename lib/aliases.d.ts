@@ -1,5 +1,5 @@
 /**
- * Durable name → sessionId alias mapping for `--name` / `--resume <name>`.
+ * Durable name → sessionId alias mapping for `--name` / `--session-id <name>`.
  *
  * Stored as one JSON file under the harness home (`$DSH_HOME/cmd-starter/aliases.json`).
  * Written atomically (temp file + rename) so a crash never leaves a torn file.
@@ -12,5 +12,5 @@
 export declare function readAliases(): Record<string, string>;
 /** Insert or overwrite one alias durably. */
 export declare function writeAlias(name: string, sessionId: string): void;
-/** Resolve a `--resume` value: an alias maps to its session id, anything else passes through. */
+/** Resolve a `--session-id` value: an alias maps to its session id, anything else passes through. */
 export declare function resolveAlias(value: string): string;

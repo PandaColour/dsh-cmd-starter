@@ -1,5 +1,5 @@
 /**
- * Durable name → sessionId alias mapping for `--name` / `--resume <name>`.
+ * Durable name → sessionId alias mapping for `--name` / `--session-id <name>`.
  *
  * Stored as one JSON file under the harness home (`$DSH_HOME/cmd-starter/aliases.json`).
  * Written atomically (temp file + rename) so a crash never leaves a torn file.
@@ -19,14 +19,14 @@ const ALIAS_FILE = dshHomePath('cmd-starter', 'aliases.json')
 export function readAliases(): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(readFileSync(ALIAS_FILE, 'utf8'))
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
-    const out: Record<string, string> = {}
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return Object.create(null)
+    const out: Record<string, string> = Object.create(null)
     for (const [key, value] of Object.entries(parsed)) {
       if (typeof value === 'string') out[key] = value
     }
     return out
   } catch {
-    return {}
+    return Object.create(null)
   }
 }
 
@@ -40,7 +40,7 @@ export function writeAlias(name: string, sessionId: string): void {
   renameSync(tmp, ALIAS_FILE)
 }
 
-/** Resolve a `--resume` value: an alias maps to its session id, anything else passes through. */
+/** Resolve a `--session-id` value: an alias maps to its session id, anything else passes through. */
 export function resolveAlias(value: string): string {
   return readAliases()[value] ?? value
 }

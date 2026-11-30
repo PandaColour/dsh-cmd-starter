@@ -1,29 +1,12 @@
-# dsh-cmd-starter — Claude-Code style CLI scheduling, as a bundle patch over
-# the official `@deepseek-ai/dsh-headless` profile.
-#
-# Patch semantics: a non-insert patch targets a row BY ID and, if it names a
-# `name`, that name must match the target's (otherwise it is skipped). To
-# REPLACE the official headless intake and runner we therefore disable those
-# two rows and insert our own — we cannot repoint their `name` at this package.
-
-# ── Disable the official headless intake + runner ───────────────────────────
-
-# The official `@deepseek-ai/dsh-headless` bundle inserts two rows:
-#   - id: headless-startup  (parses `[task...]`, provides headlessStartup)
-#   - id: headless-runner   (creates a fresh session, runs, prints text, exits)
-#
-# Disable both; our own startup/runner rows below take over. The official
-# bundle's OTHER rows (code-runtime, hmr-off, persona) stay active.
+# Extend argument intake only. The adapter publishes the OFFICIAL
+# headlessStartup service, including permission and writable-root settings.
 - id: headless-startup
   disabled: true
 
+# Keep the official lifecycle, stdin, session recovery and JSON projector.
 - id: headless-runner
-  disabled: true
+  disabled: false
 
-# ── Insert our Claude-Code style intake + runner ────────────────────────────
 - insert:
     - id: cmd-startup
       name: 'dsh-cmd-starter/startup'
-
-    - id: cmd-runner
-      name: 'dsh-cmd-starter'

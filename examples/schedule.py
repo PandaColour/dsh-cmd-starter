@@ -4,7 +4,7 @@
 Uses `dsh --profile headless --json` so every run streams the official
 newline-delimited run events (`session` / `status` / `text` / `tool_call` /
 `tool_result` / `final`). The first `session` event carries the session id
-that a later `--resume` / `-c` / `--name` reuses; the terminal `final` event
+that a later `--session-id` / `-c` / `--name` reuses; the terminal `final` event
 carries the same answer the default (non-JSON) mode prints. No Python SDK
 needed. The `RunResult` shape mirrors `panda-pipline`'s `AgentRunResult`
 (`text` / `session_id` / `returncode` / `error`), so the two can share a
@@ -49,7 +49,7 @@ class Dsh:
         for prompt in append_prompt or []:
             args += ["--append-prompt", prompt]
         if resume is not None:
-            args += ["--resume", resume]
+            args += ["--session-id", resume]
         if continue_latest:
             args += ["--continue"]
         if name is not None:
@@ -62,7 +62,7 @@ class Dsh:
             args += ["--max-tokens", str(max_tokens)]
         if effort is not None:
             args += ["--effort", effort]
-        args.append(task)
+        args += ["--", task]
 
         try:
             proc = subprocess.run(args, capture_output=True, text=True, cwd=cwd, timeout=timeout)
@@ -98,6 +98,8 @@ def _parse_stream(stdout: str) -> tuple[Optional[str], str, Optional[str]]:
             session_id = data.get("sessionId") or session_id
         elif kind == "final":
             text = data.get("text") or text
+        elif kind == "error":
+            error = str(data.get("message") or "Unknown dsh error")
         elif kind == "status" and data.get("phase") == "turn_end":
             reason = data.get("reason") or {}
             if isinstance(reason, dict) and reason.get("kind") == "error":
