@@ -1,5 +1,6 @@
 # dsh-cmd-starter
 
+[![npm](https://img.shields.io/npm/v/dsh-cmd-starter.svg)](https://www.npmjs.com/package/dsh-cmd-starter)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-4D6BFE.svg)](https://github.com/topics/dsh-plugin)
 [![node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933.svg)](https://nodejs.org)
@@ -30,11 +31,11 @@
 要求 Node `^22.19 || >=24`；本版本在官方 dsh **0.2.2-rc.5** 上验证，声明兼容 `^0.2.2-rc.5`。
 
 ```sh
-# 直接从 GitHub 标签安装（推荐，立即可用）
-dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.3.1
-
-# npm 安装（包发布到 npm 后可用）
+# npm（推荐）
 dsh plugin --profile headless add dsh-cmd-starter@0.3.1
+
+# 或直接从 GitHub 标签安装
+dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.3.1
 ```
 
 本地开发安装可以把来源换成本仓库的绝对路径。插件仅用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
@@ -103,6 +104,27 @@ npm pack --dry-run
 ```
 
 `lib/` 是随包发布的构建产物，修改 `src/` 后应重新构建。测试覆盖官方参数透传、真实 Cordis 插件生命周期、会话选择和主 Agent 参数隔离，不需要模型 API。
+
+## 发布与维护
+
+首次发布只能人工完成：npm 的 Trusted Publisher（OIDC）只能绑定**已存在**的包，无法发布第一个版本。
+
+1. 本地发首版，按提示输入 2FA 验证码（或用一次性的 bypass token）：
+
+```sh
+npm publish --otp=<6 位验证码>
+```
+
+2. 在 npmjs.com 的包页面 → **Settings → Trusted Publisher → GitHub Actions** 绑定：Owner `PandaColour`、Repository `dsh-cmd-starter`、Workflow `publish.yml`、Environment 留空。
+3. 之后每次发版只改 `package.json` 版本、提交并打 tag：
+
+```sh
+git tag v0.3.2 && git push origin main --tags
+```
+
+[`.github/workflows/publish.yml`](.github/workflows/publish.yml) 会在 tag 上跑测试、校验 tag 与 `package.json` 版本一致，再用 OIDC 和 provenance 发布；仓库里不保存任何 npm token。
+
+发布后同步更新 [`market/index.json`](market/index.json)：给新版本加一条 `npm` source，让「发现」页优先从 registry 安装。
 
 ## 许可证
 
