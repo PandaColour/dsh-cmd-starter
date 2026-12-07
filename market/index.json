@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "title": {
+    "en": "PandaColour DSH plugins",
+    "zh": "PandaColour 的 DSH 插件"
+  },
+  "description": {
+    "en": "Community plugins for DeepSeek Harness, published from the PandaColour repositories.",
+    "zh": "来自 PandaColour 仓库的 DeepSeek Harness 社区插件。"
+  },
+  "metadata": {
+    "categories": {
+      "cli": {
+        "title": {
+          "en": "Command line",
+          "zh": "命令行"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-cmd-starter",
+      "title": {
+        "en": "Headless command-line extras",
+        "zh": "headless 命令行增强"
+      },
+      "description": {
+        "en": "Session aliases, --continue, repeated --append-prompt and per-run model overrides for the official dsh headless command line.",
+        "zh": "为官方 dsh headless 增加会话别名、--continue、可重复的 --append-prompt 和单次运行的模型覆盖。"
+      },
+      "icon": "https://raw.githubusercontent.com/PandaColour/dsh-cmd-starter/v0.3.1/icon.svg",
+      "author": "PandaColour",
+      "homepage": "https://github.com/PandaColour/dsh-cmd-starter",
+      "repository": {
+        "url": "https://github.com/PandaColour/dsh-cmd-starter"
+      },
+      "metadata": {
+        "category": "cli",
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "headless",
+          "cli",
+          "session"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.3.1",
+          "publishTimestamp": 1796616369,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PandaColour/dsh-cmd-starter",
+            "commit": "2122f936d304f0f37b38ab5697255a2dfe80890e"
+          },
+          "engines": {
+            "dsh": "^0.2.2-rc.5"
+          }
+        },
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1796008338,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/PandaColour/dsh-cmd-starter",
+            "commit": "19c3a74169e3d7e8e9ee0099cfd8d9b044d3a779"
+          },
+          "engines": {
+            "dsh": "^0.2.2-rc.5"
+          }
+        }
+      ]
+    }
+  ]
+}
