@@ -107,12 +107,12 @@ npm pack --dry-run
 
 ## 发布与维护
 
-首次发布只能人工完成：npm 的 Trusted Publisher（OIDC）只能绑定**已存在**的包，无法发布第一个版本。
+首次发布只能人工完成：npm 的 Trusted Publisher（OIDC）只能绑定**已存在**的包，无法发布第一个版本；网页登录拿到的 session token 也不允许 publish（即使带上 OTP 也会返回 403）。
 
-1. 本地发首版，按提示输入 2FA 验证码（或用一次性的 bypass token）：
+1. 在 npmjs.com 生成一个**一次性** granular token：Read and write、All packages、勾选 **Bypass 2FA**、有效期设为 1 天。用它发布首版，然后立刻在 Access Tokens 里删除：
 
 ```sh
-npm publish --otp=<6 位验证码>
+npm publish --//registry.npmjs.org/:_authToken=npm_一次性token
 ```
 
 2. 在 npmjs.com 的包页面 → **Settings → Trusted Publisher → GitHub Actions** 绑定：Owner `PandaColour`、Repository `dsh-cmd-starter`、Workflow `publish.yml`、Environment 留空。
