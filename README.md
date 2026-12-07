@@ -1,6 +1,12 @@
 # dsh-cmd-starter
 
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-4D6BFE.svg)](https://github.com/topics/dsh-plugin)
+[![node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933.svg)](https://nodejs.org)
+
 为官方 DeepSeek Harness headless 补充会话别名、临时提示词和模型参数。**0.3.0 直接使用官方执行循环**，不再复制会话恢复、工具执行或 JSON 输出逻辑。
+
+> **社区插件，非官方收录。** DeepSeek Harness 官方目前不接受外部 PR，也没有第三方上架通道；本项目按官方推荐的社区方式发布（GitHub 仓库 + `dsh-plugin` topic + 可选的插件索引），与 DeepSeek 官方无隶属关系。
 
 这个插件用于 [panda-pipline](https://github.com/PandaColour/panda-pipline) 等 Python / CLI 流水线。
 
@@ -24,12 +30,26 @@
 要求 Node `^22.19 || >=24`；本版本在官方 dsh **0.2.2-rc.5** 上验证，声明兼容 `^0.2.2-rc.5`。
 
 ```sh
-dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.3.0
+# 直接从 GitHub 标签安装（推荐，立即可用）
+dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.3.1
+
+# npm 安装（包发布到 npm 后可用）
+dsh plugin --profile headless add dsh-cmd-starter@0.3.1
 ```
 
 本地开发安装可以把来源换成本仓库的绝对路径。插件仅用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
 
 如果有用户自定义补丁，删除旧版用于启用 `cmd-runner` 或禁用 `headless-runner` 的覆盖。本插件现在只替换参数入口，并继续提供官方 `headlessStartup` 服务；官方 runner 和 sandbox-policy 都依赖它。
+
+### 在 Web 的「发现」页浏览（可选）
+
+插件页的「发现」标签来自实验性组合包，需要先启用 `@deepseek-ai/dsh-experimental-plugin-market-bundle`（显示名「自定义插件索引」）。之后：
+
+1. 插件页 →「发现」→「添加索引源」；
+2. 「索引 URL」填 `https://raw.githubusercontent.com/PandaColour/dsh-cmd-starter/main/market/index.json`；
+3. 点「添加」，索引里的版本即可一键安装或更新。
+
+索引由第三方（本仓库）提供，安装后的插件以你的权限运行，只添加你信任的来源。索引中每个版本都固定在仓库的一个提交上，不经由索引内容执行代码。
 
 ## 用法
 
@@ -83,6 +103,10 @@ npm pack --dry-run
 ```
 
 `lib/` 是随包发布的构建产物，修改 `src/` 后应重新构建。测试覆盖官方参数透传、真实 Cordis 插件生命周期、会话选择和主 Agent 参数隔离，不需要模型 API。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。
 
 ## 感谢支持
 

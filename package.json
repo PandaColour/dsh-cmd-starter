@@ -1,19 +1,44 @@
 {
   "name": "dsh-cmd-starter",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Extra CLI flags for official DeepSeek Harness headless: session aliases, continue, appended prompts and per-run model overrides.",
+  "license": "MIT",
+  "author": "PandaColour <panda.colour@qq.com>",
+  "homepage": "https://github.com/PandaColour/dsh-cmd-starter#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PandaColour/dsh-cmd-starter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PandaColour/dsh-cmd-starter/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "headless",
+    "cli",
+    "session",
+    "agent"
+  ],
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./startup": "./lib/startup.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

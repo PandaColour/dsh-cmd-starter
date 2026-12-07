@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Headless command-line extras",
+    "description": "Adds session aliases, -c/--continue, repeatable --append-prompt, and per-run provider, model, max-tokens, and effort overrides to the official dsh headless command line. Install it into a profile that already loads @deepseek-ai/dsh-headless, then start runs with dsh --profile headless; official session recovery, JSON events, permissions, and sandbox behavior stay in charge. Aliases live in $DSH_HOME/cmd-starter/aliases.json, --continue picks the newest session that is not a subagent, and appended prompts or model overrides apply only to that run's main agent. Concurrent writers to the alias file can overwrite each other, and a session restored from another working directory must be selected by session id after you change directory.",
+    "detail": "docs/DETAIL.md"
+  }
+}

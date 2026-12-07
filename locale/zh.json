@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "headless 命令行增强",
+    "description": "为官方 dsh headless 增加会话别名、-c/--continue、可重复的 --append-prompt，以及单次运行的 provider、model、max-tokens 和 effort 覆盖。装进已加载 @deepseek-ai/dsh-headless 的 profile 后，用 dsh --profile headless 启动；会话恢复、JSON 事件、权限与沙箱仍由官方负责。别名保存在 $DSH_HOME/cmd-starter/aliases.json，--continue 选择最新的非子 Agent 会话，附加提示词和模型覆盖只作用于本次运行的主 Agent。多个进程同时改别名表可能互相覆盖；要恢复其他工作目录下的会话时，请切换目录后用 session id 指定。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}
