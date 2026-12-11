@@ -39,7 +39,15 @@ dsh plugin --profile headless add dsh-cmd-starter@0.4.0
 dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.0
 ```
 
-`0.4.0` 加入了 fork 模式，已发布到 npm；本地开发也可以直接用本仓库路径安装（`link:` 或绝对路径）。插件仅用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
+`0.4.0` 加入了 fork 模式，已发布到 npm；本地开发也可以直接用本仓库路径安装（`link:` 或绝对路径）。
+
+**只在 headless profile 安装，不要装进 web profile。** 插件会把进程 argv 交给官方 headless 参数解析器，而 web 自己的 `--port`、`--host`、`--no-open`、`--public-url` 等参数对 headless 是未知选项，启动会直接失败：
+
+```text
+error: unknown option '--port'
+```
+
+Web 的分支（fork）由官方 session-controller 提供，不需要这个插件；它只用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
 
 如果有用户自定义补丁，删除旧版用于启用 `cmd-runner` 或禁用 `headless-runner` 的覆盖。本插件现在只替换参数入口，并继续提供官方 `headlessStartup` 服务；官方 runner 和 sandbox-policy 都依赖它。
 
