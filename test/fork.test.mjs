@@ -135,3 +135,21 @@ test('the default boundary stops before the next turn and keeps standalone tails
   ]
   assert.equal(Number(latestCompletedPrefixBoundary(events)), 5)
 })
+
+test('an eventless source never yields a child', async () => {
+  const first = context([])
+  await assert.rejects(runFork(first.ctx, { sessionId: 'empty' }), error => {
+    assert.equal(error.code, 'fork/unavailable')
+    assert.equal(error.exitCode, 4)
+    return true
+  })
+  assert.equal(first.writes.created, 0)
+
+  const second = context([])
+  await assert.rejects(runFork(second.ctx, { sessionId: 'empty', atSeq: 0 }), error => {
+    assert.equal(error.code, 'fork/at-seq-invalid')
+    assert.equal(error.exitCode, 5)
+    return true
+  })
+  assert.equal(second.writes.created, 0)
+})

@@ -101,6 +101,8 @@ source 正在**另一个进程**里跑 turn 时也可以 fork：读取走持久�
 
 `--fork` 只接受 `--session-id`、`--at-seq`、`--json`；传任务正文、`-c`、`--name`、`--append-prompt` 或模型覆盖都会报 `fork/usage`。
 
+没有 completed turn 的会话（包括刚创建、还没跑过 turn 的空会话）在省略 `--at-seq` 时返回 `fork/unavailable`；显式 `--at-seq` 只要指向存在的事件就仍可 fork（open turn 内的截点由官方规则补 forked closers）。完全没有事件的会话没有事件可指，任何 `--at-seq` 都会得到 `fork/at-seq-invalid`。
+
 `--at-seq` 只接受十进制非负整数（`0`、`7`），不接受 `+5`、`1e3`、`0x10`、小数、负数或空值（含 `--at-seq=`）。参数组合或取值非法时在读取 source 之前就返回 `fork/usage`（退出 2），不创建 child、也不碰 source；同一次调用里的多处参数问题只报第一处。
 
 输出：
