@@ -33,13 +33,13 @@
 
 ```sh
 # npm（推荐）
-dsh plugin --profile headless add dsh-cmd-starter@0.3.1
+dsh plugin --profile headless add dsh-cmd-starter@0.4.0
 
 # 或直接从 GitHub 标签安装
-dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.3.1
+dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.0
 ```
 
-仓库里的 `0.4.0` 加入了 fork 模式，尚未发布到 npm；本地可以直接用本仓库路径安装（`link:` 或绝对路径）。插件仅用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
+`0.4.0` 加入了 fork 模式，已发布到 npm；本地开发也可以直接用本仓库路径安装（`link:` 或绝对路径）。插件仅用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
 
 如果有用户自定义补丁，删除旧版用于启用 `cmd-runner` 或禁用 `headless-runner` 的覆盖。本插件现在只替换参数入口，并继续提供官方 `headlessStartup` 服务；官方 runner 和 sandbox-policy 都依赖它。
 
@@ -150,7 +150,7 @@ npm pack --dry-run
 
 ## 发布与维护
 
-`0.3.1` 已经通过 npm 的 staged publishing 发布。这条路不需要长期 token，也不要求你装验证器之外的东西：**stage 不需要 2FA，approve 需要一次人工 2FA**。
+`0.3.1` 和 `0.4.0` 都是通过 npm 的 staged publishing 发布的。这条路不需要长期 token，也不要求你装验证器之外的东西：**stage 不需要 2FA，approve 需要一次人工 2FA**。
 
 首次发布（包还不存在）不能用 `npm publish` 直接发：网页登录拿到的 session token 不允许 publish，npm 也不会把发布用的 OTP 发到邮箱。可行流程是：
 
