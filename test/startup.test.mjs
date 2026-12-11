@@ -11,6 +11,8 @@ test('publishes official startup service without altering the parent argv', asyn
   const exits = []
   ctx.provide('appExit', code => exits.push(code))
   if (!ctx.get('sessionQuery')) ctx.provide('sessionQuery', { listSessions: async () => [] })
+  if (!ctx.get('sessionPersistence')) ctx.provide('sessionPersistence', { stat: async () => undefined })
+  if (!ctx.get('sessions')) ctx.provide('sessions', { get: () => undefined })
   await ctx.plugin({ inject, apply })
   await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(exits, [])
@@ -32,6 +34,8 @@ test('continue chooses the newest root session and leaves cwd validation to offi
   const exits = []
   ctx.provide('appExit', code => exits.push(code))
   if (!ctx.get('sessionQuery')) ctx.provide('sessionQuery', { listSessions: async () => [] })
+  if (!ctx.get('sessionPersistence')) ctx.provide('sessionPersistence', { stat: async () => undefined })
+  if (!ctx.get('sessions')) ctx.provide('sessions', { get: () => undefined })
   await ctx.plugin({ inject, apply })
   await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(exits, [])

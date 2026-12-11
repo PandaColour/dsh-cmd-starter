@@ -14,7 +14,7 @@ test('passes official JSON, permissions, stdin and session flags through unchang
 test('extracts only plugin additions, including repeatable prompts and equals syntax', () => {
   const result = extract(['--json', '--name=review', '--append-prompt', 'one', '--append-prompt=two', '--provider', 'p', '--model=m', '--effort', 'high', '--max-tokens=8192', 'task'])
   assert.deepEqual(result.argv, ['--json', 'task'])
-  assert.deepEqual(result.options, { appendPrompts: ['one', 'two'], continueLatest: false, name: 'review', provider: 'p', model: 'm', effort: 'high', maxTokens: 8192 })
+  assert.deepEqual(result.options, { appendPrompts: ['one', 'two'], continueLatest: false, fork: false, name: 'review', provider: 'p', model: 'm', effort: 'high', maxTokens: 8192 })
 })
 test('does not consume option-looking official operands or literals after --', () => {
   const argv = ['--session-id', '--name', '--add-dir', '/tmp', '--', '--model', 'literal', '--json']
@@ -42,4 +42,40 @@ test('rejects empty names and missing option operands', () => {
 })
 test('rejects continue and explicit session-id together', () => {
   assert.throws(() => extract(['-c', '--session-id=s', 'task']), /mutually exclusive/)
+})
+
+const { InvocationError } = await import('../lib/options.js')
+
+const rejection = (args, code = 'fork/usage', exitCode = 2) => error => {
+  assert.ok(error instanceof InvocationError, `expected InvocationError, got ${String(error)}`)
+  assert.equal(error.code, code)
+  assert.equal(error.exitCode, exitCode)
+  return true
+}
+
+test('fork-only mode keeps the session pair and the event cut', () => {
+  const result = extract(['--json', '--fork', '--session-id', 'source', '--at-seq', '12'])
+  assert.deepEqual(result.argv, ['--json', '--session-id', 'source'])
+  assert.equal(result.json, true)
+  assert.equal(result.options.fork, true)
+  assert.equal(result.options.atSeq, 12)
+  assert.equal(extract(['--fork', '--session-id=source', '--at-seq=0']).options.atSeq, 0)
+})
+
+test('fork-only mode rejects a task body and unrelated flags', () => {
+  assert.throws(() => extract(['--fork', '--session-id', 'source', 'do work']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'source', '--permission-mode', 'never']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'source', '--append-prompt', 'x']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'source', '--name', 'alias']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'source', '-c']), rejection([]))
+  assert.throws(() => extract(['--fork']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'a', '--session-id', 'b']), rejection([]))
+  assert.throws(() => extract(['--fork=true', '--session-id', 'a']), rejection([]))
+})
+
+test('at-seq is fork-only and must be a non-negative integer', () => {
+  assert.throws(() => extract(['--at-seq', '3', '--session-id', 'a', 'task']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'a', '--at-seq', '-1']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'a', '--at-seq', '1.5']), rejection([]))
+  assert.throws(() => extract(['--fork', '--session-id', 'a', '--at-seq']), rejection([]))
 })

@@ -5,7 +5,7 @@
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-4D6BFE.svg)](https://github.com/topics/dsh-plugin)
 [![node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933.svg)](https://nodejs.org)
 
-为官方 DeepSeek Harness headless 补充会话别名、临时提示词和模型参数。**0.3.0 直接使用官方执行循环**，不再复制会话恢复、工具执行或 JSON 输出逻辑。
+为官方 DeepSeek Harness headless 补充会话别名、临时提示词、模型参数和会话 fork。**0.3.0 直接使用官方执行循环**，不再复制会话恢复、工具执行或 JSON 输出逻辑。
 
 > **社区插件，非官方收录。** DeepSeek Harness 官方目前不接受外部 PR，也没有第三方上架通道；本项目按官方推荐的社区方式发布（GitHub 仓库 + `dsh-plugin` topic + 可选的插件索引），与 DeepSeek 官方无隶属关系。
 
@@ -23,6 +23,7 @@
 | `-c / --continue` | 插件：查找最近创建的主会话，再交给官方恢复 |
 | `--append-prompt <text>`（可重复） | 插件：本次 Agent 的附加系统提示词 |
 | `--provider`、`--model`、`--max-tokens`、`--effort` | 插件：本次运行的模型覆盖 |
+| `--fork`、`--at-seq <seq>` | 插件：只读 source 的持久化前缀，创建 child session 后退出 |
 
 **迁移：** `--resume <id或别名>` 改成 `--session-id <id或别名>`。`--json` 用法不变，但解析和输出完全来自官方。旧版 `--output-format json` 不再支持。
 
@@ -38,7 +39,7 @@ dsh plugin --profile headless add dsh-cmd-starter@0.3.1
 dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.3.1
 ```
 
-本地开发安装可以把来源换成本仓库的绝对路径。插件仅用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
+仓库里的 `0.4.0` 加入了 fork 模式，尚未发布到 npm；本地可以直接用本仓库路径安装（`link:` 或绝对路径）。插件仅用于已加载 `@deepseek-ai/dsh-headless` 的 profile。
 
 如果有用户自定义补丁，删除旧版用于启用 `cmd-runner` 或禁用 `headless-runner` 的覆盖。本插件现在只替换参数入口，并继续提供官方 `headlessStartup` 服务；官方 runner 和 sandbox-policy 都依赖它。
 
@@ -81,6 +82,44 @@ dsh --profile headless --json -- "--name is the text I want you to explain"
 ```
 
 建议把选项放在任务文本前。`--continue` 与 `--session-id` 互斥；没有可恢复的主会话时退出失败，不偷偷创建新会话。工作目录是否允许恢复由官方按挂载文件系统验证；若最近会话属于其他目录，请切换目录或用 `--session-id` 指定会话。`--effort` 的取值由所选模型适配器决定。
+
+## fork 一个会话（不执行任务）
+
+```sh
+# 从 source 的最后一个完整 turn 之后建分支
+dsh --profile headless --session-id <source> --fork
+
+# 精确到事件 seq（inclusive），并输出 JSON
+dsh --profile headless --session-id <source> --fork --at-seq 1674 --json
+```
+
+语义：只读 source 的**持久化事件前缀** → 创建独立 child session（不带 `parentSession`）→ 输出 child id 后立即退出。不启动 Agent、不发送用户消息、不产生模型请求、不写 source，也不改别名表。
+
+`--at-seq` 是 source 的精确事件序号（不是 turn 号）：child 的继承前缀就是 `<= atSeq` 的事件；落在 open turn 内时由官方同样的规则补上 forked closers。省略时取最近一个 completed turn 的结尾，因此不会包含 source 正在执行的 turn。
+
+source 正在**另一个进程**里跑 turn 时也可以 fork：读取走持久化的只读句柄，不取写 lease，不 resume source。拿不到可 fork 的前缀就返回错误，绝不冒险写 source。
+
+`--fork` 只接受 `--session-id`、`--at-seq`、`--json`；传任务正文、`-c`、`--name`、`--append-prompt` 或模型覆盖都会报 `fork/usage`。
+
+输出：
+
+- `--json`：只输出一行 `{"type":"fork","sourceSessionId":"…","sessionId":"…","atSeq":1674}`（未传 `--at-seq` 时省略 `atSeq`），退出 0；
+- 非 JSON：stdout 只有 child id 一行，诊断只写 stderr。
+
+失败时 `--json` 输出一条 `{"type":"error","code":"fork/…","message":"…"}`：
+
+| 退出码 | code | 场景 |
+|---:|---|---|
+| 2 | `fork/usage` | 参数组合错误，例如任务正文与 `--fork` 混用 |
+| 3 | `fork/source-not-found` | source 不存在，或别名无法解析 |
+| 4 | `fork/unavailable` | source 没有可 fork 的 completed turn |
+| 5 | `fork/at-seq-invalid` | `--at-seq` 非法、越界，或事件尚不可见 |
+| 6 | `fork/source-busy` | 保留给无法安全只读 fork 的实现；当前只读路径不会触发 |
+| 7 | `fork/migration-required` | source 需要先迁移格式才能 fork |
+| 8 | `fork/workspace-failed` | 保留给带 workspace 的 profile |
+| 9 | `fork/failed` | 其他 host 错误 |
+
+错误信息不会包含 prompt、聊天正文、模型输出或凭证。
 
 ## 语义与边界
 

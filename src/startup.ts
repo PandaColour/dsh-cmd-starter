@@ -3,12 +3,14 @@ import type { Context } from '@deepseek-ai/cordis'
 import * as officialStartup from '@deepseek-ai/dsh-headless/startup'
 import type {} from '@deepseek-ai/dsh-cmdline'
 import type {} from '@deepseek-ai/dsh-session-query'
+import type {} from '@deepseek-ai/dsh-session-persistence'
 import { extractOptions, InvocationError } from './options.js'
 import { resolveAlias } from './aliases.js'
 import { installEnhancements } from './enhancements.js'
+import { ForkError, runFork } from './fork.js'
 
 export const name = 'cmd-startup'
-export const inject = ['cmdlineArgs', 'sessionQuery']
+export const inject = ['cmdlineArgs', 'sessionQuery', 'sessionPersistence', 'sessions']
 
 const extraHelp = `
 Plugin additions (dsh-cmd-starter):
@@ -19,9 +21,12 @@ Plugin additions (dsh-cmd-starter):
   --model <name>         override model for this invocation
   --max-tokens <n>       positive per-request output token cap
   --effort <level>       adapter-specific reasoning effort
+  --fork                 create a child session from --session-id and exit
+  --at-seq <n>           inclusive source event seq to copy (default: latest completed turn)
 
 --resume was removed; use the official --session-id <id|alias>.
 --json and all execution/permission behavior are provided by official headless.
+--fork changes nothing in the source session and never starts a turn.
 `
 
 export async function apply(ctx: Context): Promise<void> {
@@ -30,6 +35,29 @@ export async function apply(ctx: Context): Promise<void> {
     const invocation = extractOptions(ctx.get('cmdlineArgs')?.get() ?? [])
     json = invocation.json
     const { argv, options } = invocation
+    if (options.fork) {
+      if (invocation.help) {
+        process.stdout.write(extraHelp)
+      } else {
+        const index = argv.findIndex(token => token === '--session-id' || token.startsWith('--session-id='))
+        const token = argv[index] ?? ''
+        const raw = token.startsWith('--session-id=') ? token.slice('--session-id='.length) : argv[index + 1]
+        if (raw === undefined) throw new ForkError('fork/usage', '--fork requires --session-id')
+        const result = await runFork(ctx, { sessionId: resolveAlias(raw), ...(options.atSeq === undefined ? {} : { atSeq: options.atSeq }) })
+        if (json) {
+          process.stdout.write(`${JSON.stringify({
+            type: 'fork',
+            sourceSessionId: result.sourceSessionId,
+            sessionId: result.sessionId,
+            ...(result.atSeq === undefined ? {} : { atSeq: result.atSeq }),
+          })}\n`)
+        } else {
+          process.stdout.write(`${result.sessionId}\n`)
+        }
+      }
+      exit(ctx, 0)
+      return
+    }
     if (invocation.help) {
       process.stdout.write(extraHelp)
     } else {
@@ -62,14 +90,34 @@ export async function apply(ctx: Context): Promise<void> {
       },
     })
   } catch (error) {
+    if (error instanceof ForkError) {
+      report(ctx, error.code, error.message, json)
+      exit(ctx, error.exitCode)
+      return
+    }
     const message = error instanceof Error ? error.message : String(error)
+    const forkUsage = error instanceof InvocationError && error.code === 'fork/usage'
     if (error instanceof InvocationError ? error.json : json) {
-      process.stdout.write(`${JSON.stringify({ type: 'error', message })}\n`)
+      process.stdout.write(`${JSON.stringify({ type: 'error', ...(forkUsage ? { code: error.code } : {}), message })}\n`)
     } else {
       process.stderr.write(`dsh-cmd-starter: ${message}\n`)
     }
-    const exit = ctx.get('appExit')
-    if (!exit) throw error
-    exit(1)
+    exit(ctx, error instanceof InvocationError ? error.exitCode : 1)
   }
+}
+
+/** Write one fork failure in the requested stream. */
+function report(ctx: Context, code: string, message: string, json: boolean): void {
+  if (json) process.stdout.write(`${JSON.stringify({ type: 'error', code, message })}\n`)
+  else process.stderr.write(`dsh-cmd-starter: ${message}\n`)
+}
+
+/** Request process exit through the host, or fail loudly when the host cannot. */
+function exit(ctx: Context, code: number): void {
+  const quit = ctx.get('appExit')
+  if (!quit) {
+    process.exitCode = code
+    return
+  }
+  quit(code)
 }

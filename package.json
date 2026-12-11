@@ -1,7 +1,7 @@
 {
   "name": "dsh-cmd-starter",
-  "version": "0.3.1",
-  "description": "Extra CLI flags for official DeepSeek Harness headless: session aliases, continue, appended prompts and per-run model overrides.",
+  "version": "0.4.0",
+  "description": "Extra CLI flags for official DeepSeek Harness headless: session aliases, continue, forking, appended prompts and per-run model overrides.",
   "license": "MIT",
   "author": "PandaColour <panda.colour@qq.com>",
   "homepage": "https://github.com/PandaColour/dsh-cmd-starter#readme",
@@ -51,13 +51,14 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",
     "@deepseek-ai/dsh-agent": "^0.2.2-rc.5",
+    "@deepseek-ai/dsh-agent-default-model": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-cmdline": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-headless": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-home-paths": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-session-query": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-system-prompt": "^0.2.2-rc.5",
     "@deepseek-ai/dsh-llm": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-agent-default-model": "^0.2.2-rc.5"
+    "@deepseek-ai/dsh-session-persistence": "^0.2.2-rc.5",
+    "@deepseek-ai/dsh-session-query": "^0.2.2-rc.5",
+    "@deepseek-ai/dsh-system-prompt": "^0.2.2-rc.5"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

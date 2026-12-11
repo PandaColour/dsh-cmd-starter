@@ -2,6 +2,8 @@
 export interface ExtraOptions {
   appendPrompts: string[]
   continueLatest: boolean
+  fork: boolean
+  atSeq?: number
   name?: string
   provider?: string
   model?: string
@@ -9,26 +11,34 @@ export interface ExtraOptions {
   effort?: string
 }
 
-const extraValues = new Set(['--append-prompt', '--name', '--provider', '--model', '--max-tokens', '--effort'])
+const extraValues = new Set(['--append-prompt', '--name', '--provider', '--model', '--max-tokens', '--effort', '--at-seq'])
 // Operand boundaries, not a second implementation of official validation.
 const officialValues = new Set(['--session-id', '--permission-mode', '--approval-policy', '--add-dir'])
 
+/** A rejected invocation. Fork-mode rejections carry the public `fork/usage` code and exit 2. */
 export class InvocationError extends Error {
-  constructor(message: string, readonly json: boolean) { super(message) }
+  constructor(message: string, readonly json: boolean, readonly code = 'usage', readonly exitCode = 1) {
+    super(message)
+    this.name = 'InvocationError'
+  }
 }
 
 export function extractOptions(input: readonly string[]) {
-  const options: ExtraOptions = { appendPrompts: [], continueLatest: false }
+  const options: ExtraOptions = { appendPrompts: [], continueLatest: false, fork: false }
   const argv: string[] = []
   const sessionValueIndexes: number[] = []
+  const sessionFlagIndexes: number[] = []
   let json = false
   let help = false
+  let forkMentioned = false
   let error: string | undefined
   for (let index = 0; index < input.length; index++) {
     const token = input[index]
     if (token === '--') { argv.push(...input.slice(index)); break }
     const equals = token.indexOf('=')
     const flag = equals < 0 ? token : token.slice(0, equals)
+    if (token === '--fork') { options.fork = true; forkMentioned = true; continue }
+    if (token.startsWith('--fork=')) { forkMentioned = true; error ??= '--fork does not take a value'; continue }
     if (extraValues.has(flag)) {
       const value = equals < 0 ? input[index + 1] : token.slice(equals + 1)
       if (value === undefined || (equals < 0 && value.startsWith('--') && flag !== '--append-prompt')) {
@@ -41,6 +51,10 @@ export function extractOptions(input: readonly string[]) {
         const number = Number(value)
         if (!Number.isSafeInteger(number) || number < 1) error ??= '--max-tokens needs a positive safe integer'
         else options.maxTokens = number
+      } else if (flag === '--at-seq') {
+        const number = Number(value)
+        if (!Number.isSafeInteger(number) || number < 0) error ??= '--at-seq needs a non-negative integer'
+        else options.atSeq = number
       } else if (!value.trim()) error ??= `${flag} requires a non-empty value`
       else if (flag === '--name') options.name = value
       else if (flag === '--provider') options.provider = value
@@ -53,14 +67,43 @@ export function extractOptions(input: readonly string[]) {
     if (token === '-h' || token === '--help') help = true
     argv.push(token)
     if (officialValues.has(flag)) {
-      if (flag === '--session-id' && equals >= 0) sessionValueIndexes.push(argv.length - 1)
+      if (flag === '--session-id' && equals >= 0) {
+        sessionValueIndexes.push(argv.length - 1)
+        sessionFlagIndexes.push(argv.length - 1)
+      }
       if (equals < 0 && index + 1 < input.length) {
+        if (flag === '--session-id') sessionFlagIndexes.push(argv.length - 1)
         argv.push(input[++index])
         if (flag === '--session-id') sessionValueIndexes.push(argv.length - 1)
       }
     }
   }
-  if (options.continueLatest && sessionValueIndexes.length) error ??= '--continue and --session-id are mutually exclusive'
-  if (error) throw new InvocationError(error, json)
+  if (options.atSeq !== undefined && !options.fork) error ??= '--at-seq requires --fork'
+  if (options.fork) error ??= forkViolation(options, argv, sessionValueIndexes, sessionFlagIndexes)
+  if (options.continueLatest && sessionValueIndexes.length && !options.fork) error ??= '--continue and --session-id are mutually exclusive'
+  const forkUsage = forkMentioned || options.atSeq !== undefined
+  if (error) throw new InvocationError(error, json, forkUsage ? 'fork/usage' : 'usage', forkUsage ? 2 : 1)
   return { argv, options, json, help, sessionValueIndexes }
+}
+
+/** Why fork-only mode rejects this invocation, if it does. */
+function forkViolation(
+  options: ExtraOptions,
+  argv: readonly string[],
+  sessionValueIndexes: readonly number[],
+  sessionFlagIndexes: readonly number[],
+): string | undefined {
+  if (options.continueLatest) return '--fork requires --session-id; --continue is not supported'
+  if (options.name !== undefined) return '--fork does not create a --name alias'
+  if (options.appendPrompts.length > 0) return '--fork does not accept --append-prompt'
+  if (options.provider !== undefined || options.model !== undefined || options.maxTokens !== undefined || options.effort !== undefined) {
+    return '--fork does not accept model overrides'
+  }
+  if (sessionValueIndexes.length === 0) return '--fork requires --session-id'
+  if (sessionValueIndexes.length > 1) return '--fork accepts exactly one --session-id'
+  const allowed = new Set<number>([...sessionValueIndexes, ...sessionFlagIndexes])
+  if (argv.some((token, index) => token !== '--json' && !allowed.has(index))) {
+    return '--fork accepts only --session-id, --at-seq, --json and --help'
+  }
+  return undefined
 }
