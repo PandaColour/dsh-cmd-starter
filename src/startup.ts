@@ -7,6 +7,7 @@ import type {} from '@deepseek-ai/dsh-session-persistence'
 import { extractOptions, InvocationError } from './options.js'
 import { resolveAlias } from './aliases.js'
 import { installEnhancements } from './enhancements.js'
+import { resolveAppendedPrompts } from './prompts.js'
 import { ForkError, runFork } from './fork.js'
 
 export const name = 'cmd-startup'
@@ -15,6 +16,7 @@ export const inject = ['cmdlineArgs', 'sessionQuery', 'sessionPersistence', 'ses
 const extraHelp = `
 Plugin additions (dsh-cmd-starter):
   --append-prompt <text>  append a system-prompt section for this invocation (repeatable)
+  --append-prompt-file <path>  append a UTF-8 file's text the same way (repeatable)
   --name <alias>          name the session; restore with --session-id <alias>
   -c, --continue         resume the newest top-level session
   --provider <name>      override provider for this invocation
@@ -35,6 +37,7 @@ export async function apply(ctx: Context): Promise<void> {
     const invocation = extractOptions(ctx.get('cmdlineArgs')?.get() ?? [])
     json = invocation.json
     const { argv, options } = invocation
+    let appendedPrompts: string[] = []
     if (options.fork) {
       if (invocation.help) {
         process.stdout.write(extraHelp)
@@ -67,6 +70,7 @@ export async function apply(ctx: Context): Promise<void> {
           ? `--session-id=${resolveAlias(value.slice('--session-id='.length))}`
           : resolveAlias(value)
       }
+      appendedPrompts = await resolveAppendedPrompts(options.appendPrompts)
       if (options.continueLatest) {
         const records = await ctx.sessionQuery.listSessions()
         const latest = records.find(record => record.header.origin !== 'subagent')
@@ -86,7 +90,16 @@ export async function apply(ctx: Context): Promise<void> {
       apply(intakeContext) {
         officialStartup.apply(intakeContext)
         const startup = intakeContext.get('headlessStartup', false)
-        if (startup && !invocation.help) installEnhancements(intakeContext, options, startup.sessionId)
+        if (startup && !invocation.help) {
+          installEnhancements(intakeContext, {
+            appendPrompts: appendedPrompts,
+            name: options.name,
+            provider: options.provider,
+            model: options.model,
+            maxTokens: options.maxTokens,
+            effort: options.effort,
+          }, startup.sessionId)
+        }
       },
     })
   } catch (error) {

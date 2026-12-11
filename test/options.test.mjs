@@ -14,7 +14,10 @@ test('passes official JSON, permissions, stdin and session flags through unchang
 test('extracts only plugin additions, including repeatable prompts and equals syntax', () => {
   const result = extract(['--json', '--name=review', '--append-prompt', 'one', '--append-prompt=two', '--provider', 'p', '--model=m', '--effort', 'high', '--max-tokens=8192', 'task'])
   assert.deepEqual(result.argv, ['--json', 'task'])
-  assert.deepEqual(result.options, { appendPrompts: ['one', 'two'], continueLatest: false, fork: false, name: 'review', provider: 'p', model: 'm', effort: 'high', maxTokens: 8192 })
+  assert.deepEqual(result.options, {
+    appendPrompts: [{ kind: 'text', text: 'one' }, { kind: 'text', text: 'two' }],
+    continueLatest: false, fork: false, name: 'review', provider: 'p', model: 'm', effort: 'high', maxTokens: 8192,
+  })
 })
 test('does not consume option-looking official operands or literals after --', () => {
   const argv = ['--session-id', '--name', '--add-dir', '/tmp', '--', '--model', 'literal', '--json']
@@ -96,4 +99,24 @@ test('fork with a missing at-seq value reports the value and never reaches a ses
     return true
   })
   assert.throws(() => extract(['--fork', '--at-seq', '--json']), rejection([]))
+})
+
+test('append-prompt-file keeps command-line order with inline prompts', () => {
+  const result = extract(['--append-prompt', 'first', '--append-prompt-file', 'notes.md', '--append-prompt=last'])
+  assert.deepEqual(result.options.appendPrompts, [
+    { kind: 'text', text: 'first' },
+    { kind: 'file', path: 'notes.md' },
+    { kind: 'text', text: 'last' },
+  ])
+  assert.deepEqual(result.argv, [])
+  assert.throws(() => extract(['--append-prompt-file=', 'task']), error => {
+    assert.equal(error.code, 'usage')
+    assert.equal(error.exitCode, 1)
+    assert.match(error.message, /non-empty path/)
+    return true
+  })
+})
+
+test('fork-only mode rejects file-backed prompts too', () => {
+  assert.throws(() => extract(['--fork', '--session-id', 'a', '--append-prompt-file', 'x']), rejection([]))
 })

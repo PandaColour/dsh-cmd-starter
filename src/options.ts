@@ -1,6 +1,11 @@
+/** One appended prompt section, in command-line order: inline text or a file path. */
+export type AppendedPrompt =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'file'; readonly path: string }
+
 /** Extract only the plugin's additions. Official options remain the official parser's job. */
 export interface ExtraOptions {
-  appendPrompts: string[]
+  appendPrompts: AppendedPrompt[]
   continueLatest: boolean
   fork: boolean
   atSeq?: number
@@ -11,7 +16,7 @@ export interface ExtraOptions {
   effort?: string
 }
 
-const extraValues = new Set(['--append-prompt', '--name', '--provider', '--model', '--max-tokens', '--effort', '--at-seq'])
+const extraValues = new Set(['--append-prompt', '--append-prompt-file', '--name', '--provider', '--model', '--max-tokens', '--effort', '--at-seq'])
 // Operand boundaries, not a second implementation of official validation.
 const officialValues = new Set(['--session-id', '--permission-mode', '--approval-policy', '--add-dir'])
 
@@ -41,13 +46,16 @@ export function extractOptions(input: readonly string[]) {
     if (token.startsWith('--fork=')) { forkMentioned = true; error ??= '--fork does not take a value'; continue }
     if (extraValues.has(flag)) {
       const value = equals < 0 ? input[index + 1] : token.slice(equals + 1)
-      if (value === undefined || (equals < 0 && value.startsWith('--') && flag !== '--append-prompt')) {
+      if (value === undefined || (equals < 0 && value.startsWith('--') && flag !== '--append-prompt' && flag !== '--append-prompt-file')) {
         error ??= `${flag} requires a value`
         continue
       }
       if (equals < 0) index++
-      if (flag === '--append-prompt') options.appendPrompts.push(value)
-      else if (flag === '--max-tokens') {
+      if (flag === '--append-prompt') options.appendPrompts.push({ kind: 'text', text: value })
+      else if (flag === '--append-prompt-file') {
+        if (!value.trim()) error ??= '--append-prompt-file requires a non-empty path'
+        else options.appendPrompts.push({ kind: 'file', path: value })
+      } else if (flag === '--max-tokens') {
         const number = Number(value)
         if (!Number.isSafeInteger(number) || number < 1) error ??= '--max-tokens needs a positive safe integer'
         else options.maxTokens = number
@@ -95,7 +103,7 @@ function forkViolation(
 ): string | undefined {
   if (options.continueLatest) return '--fork requires --session-id; --continue is not supported'
   if (options.name !== undefined) return '--fork does not create a --name alias'
-  if (options.appendPrompts.length > 0) return '--fork does not accept --append-prompt'
+  if (options.appendPrompts.length > 0) return '--fork does not accept --append-prompt or --append-prompt-file'
   if (options.provider !== undefined || options.model !== undefined || options.maxTokens !== undefined || options.effort !== undefined) {
     return '--fork does not accept model overrides'
   }

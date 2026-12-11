@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "headless 命令行增强",
-    "description": "为官方 dsh headless 增加会话别名、-c/--continue、可重复的 --append-prompt、单次运行的 provider/model/max-tokens/effort 覆盖，以及只建分支不执行任务的 fork 模式（--fork，可配 inclusive 的 --at-seq）。装进已加载 @deepseek-ai/dsh-headless 的 profile 后，用 dsh --profile headless 启动。fork 只读 source 已持久化的事件、不取写 lease，创建独立 child session 后输出其 id 并退出：不启动 Agent、不执行任务、不产生模型请求，也不修改 source。别名保存在 $DSH_HOME/cmd-starter/aliases.json；附加提示词和模型覆盖只作用于本次运行的主 Agent。",
+    "description": "为官方 dsh headless 增加会话别名、-c/--continue、可重复的 --append-prompt/--append-prompt-file、单次运行的 provider/model/max-tokens/effort 覆盖，以及只建分支不执行任务的 fork 模式（--fork，可配 inclusive 的 --at-seq）。装进已加载 @deepseek-ai/dsh-headless 的 profile 后，用 dsh --profile headless 启动。fork 只读 source 已持久化的事件、不取写 lease，创建独立 child session 后输出其 id 并退出：不启动 Agent、不执行任务、不产生模型请求，也不修改 source。别名保存在 $DSH_HOME/cmd-starter/aliases.json；附加提示词和模型覆盖只作用于本次运行的主 Agent。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

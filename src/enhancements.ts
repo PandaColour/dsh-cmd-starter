@@ -3,11 +3,21 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type {} from '@deepseek-ai/dsh-system-prompt'
-import type { ExtraOptions } from './options.js'
 import { writeAlias } from './aliases.js'
+import { APPEND_PROMPT_SEPARATOR } from './prompts.js'
+
+/** What this invocation applies; appended prompts are already resolved text, in CLI order. */
+export interface EnhancementRequest {
+  readonly appendPrompts: readonly string[]
+  readonly name?: string
+  readonly provider?: string
+  readonly model?: string
+  readonly maxTokens?: number
+  readonly effort?: string
+}
 
 /** Runs after official Agent setup and before its first step. Never owns the run loop. */
-export function installEnhancements(ctx: Context, options: ExtraOptions, sessionId?: string): void {
+export function installEnhancements(ctx: Context, options: EnhancementRequest, sessionId?: string): void {
   let applied = false
   ctx.on('agent/created', ({ agent }): undefined => {
     if (applied || (sessionId !== undefined ? agent.session.id !== sessionId : agent.session.header.origin === 'subagent')) return
@@ -31,7 +41,7 @@ export function installEnhancements(ctx: Context, options: ExtraOptions, session
     if (options.appendPrompts.length) {
       const prompt = agent.ctx.get('systemPrompt')
       if (!prompt) throw new Error('--append-prompt requires the systemPrompt service')
-      prompt.section({ name: 'cmd-starter-append', order: 900, interpolate: false, text: options.appendPrompts.join('\n\n') })
+      prompt.section({ name: 'cmd-starter-append', order: 900, interpolate: false, text: options.appendPrompts.join(APPEND_PROMPT_SEPARATOR) })
     }
     if (options.name !== undefined) writeAlias(options.name, agent.session.id)
   })

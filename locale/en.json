@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Headless command-line extras",
-    "description": "Adds session aliases, -c/--continue, repeatable --append-prompt, per-run provider, model, max-tokens and effort overrides, and fork-only mode (--fork with an optional inclusive --at-seq) to the official dsh headless command line. Install it into a profile that already loads @deepseek-ai/dsh-headless, then start runs with dsh --profile headless. Fork mode reads the source session's persisted events without the write lease, creates a standalone child session, prints its id and exits: no agent, no task, no model request, and no change to the source. Aliases live in $DSH_HOME/cmd-starter/aliases.json and appended prompts or model overrides apply only to that run's main agent.",
+    "description": "Adds session aliases, -c/--continue, repeatable --append-prompt/--append-prompt-file, per-run provider, model, max-tokens and effort overrides, and fork-only mode (--fork with an optional inclusive --at-seq) to the official dsh headless command line. Install it into a profile that already loads @deepseek-ai/dsh-headless, then start runs with dsh --profile headless. Fork mode reads the source session's persisted events without the write lease, creates a standalone child session, prints its id and exits: no agent, no task, no model request, and no change to the source. Aliases live in $DSH_HOME/cmd-starter/aliases.json and appended prompts or model overrides apply only to that run's main agent.",
     "detail": "docs/DETAIL.md"
   }
 }

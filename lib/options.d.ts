@@ -1,6 +1,14 @@
+/** One appended prompt section, in command-line order: inline text or a file path. */
+export type AppendedPrompt = {
+    readonly kind: 'text';
+    readonly text: string;
+} | {
+    readonly kind: 'file';
+    readonly path: string;
+};
 /** Extract only the plugin's additions. Official options remain the official parser's job. */
 export interface ExtraOptions {
-    appendPrompts: string[];
+    appendPrompts: AppendedPrompt[];
     continueLatest: boolean;
     fork: boolean;
     atSeq?: number;

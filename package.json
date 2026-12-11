@@ -1,6 +1,6 @@
 {
   "name": "dsh-cmd-starter",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Extra CLI flags for official DeepSeek Harness headless: session aliases, continue, forking, appended prompts and per-run model overrides.",
   "license": "MIT",
   "author": "PandaColour <panda.colour@qq.com>",
