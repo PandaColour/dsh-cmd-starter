@@ -101,6 +101,8 @@ source 正在**另一个进程**里跑 turn 时也可以 fork：读取走持久�
 
 `--fork` 只接受 `--session-id`、`--at-seq`、`--json`；传任务正文、`-c`、`--name`、`--append-prompt` 或模型覆盖都会报 `fork/usage`。
 
+`--at-seq` 只接受十进制非负整数（`0`、`7`），不接受 `+5`、`1e3`、`0x10`、小数、负数或空值（含 `--at-seq=`）。参数组合或取值非法时在读取 source 之前就返回 `fork/usage`（退出 2），不创建 child、也不碰 source；同一次调用里的多处参数问题只报第一处。
+
 输出：
 
 - `--json`：只输出一行 `{"type":"fork","sourceSessionId":"…","sessionId":"…","atSeq":1674}`（未传 `--at-seq` 时省略 `atSeq`），退出 0；

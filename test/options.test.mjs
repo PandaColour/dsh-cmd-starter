@@ -79,3 +79,21 @@ test('at-seq is fork-only and must be a non-negative integer', () => {
   assert.throws(() => extract(['--fork', '--session-id', 'a', '--at-seq', '1.5']), rejection([]))
   assert.throws(() => extract(['--fork', '--session-id', 'a', '--at-seq']), rejection([]))
 })
+
+test('at-seq rejects empty, signed, fractional and exponent forms', () => {
+  for (const bad of ['', ' ', '+5', '-0.5', '1e3', '0x10', 'abc', '1.0', '99999999999999999999']) {
+    assert.throws(() => extract([`--at-seq=${bad}`, '--fork', '--session-id', 'a']), rejection([]), JSON.stringify(bad))
+  }
+  assert.equal(extract(['--at-seq=0', '--fork', '--session-id', 'a']).options.atSeq, 0)
+  assert.equal(extract(['--at-seq', '7', '--fork', '--session-id', 'a']).options.atSeq, 7)
+})
+
+test('fork with a missing at-seq value reports the value and never reaches a session', () => {
+  assert.throws(() => extract(['--fork', '--at-seq']), error => {
+    assert.equal(error.code, 'fork/usage')
+    assert.equal(error.exitCode, 2)
+    assert.match(error.message, /--at-seq requires a value/)
+    return true
+  })
+  assert.throws(() => extract(['--fork', '--at-seq', '--json']), rejection([]))
+})

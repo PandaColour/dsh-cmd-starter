@@ -52,8 +52,8 @@ export function extractOptions(input: readonly string[]) {
         if (!Number.isSafeInteger(number) || number < 1) error ??= '--max-tokens needs a positive safe integer'
         else options.maxTokens = number
       } else if (flag === '--at-seq') {
-        const number = Number(value)
-        if (!Number.isSafeInteger(number) || number < 0) error ??= '--at-seq needs a non-negative integer'
+        const number = /^\d+$/.test(value) ? Number(value) : Number.NaN
+        if (!Number.isSafeInteger(number)) error ??= '--at-seq needs a non-negative integer'
         else options.atSeq = number
       } else if (!value.trim()) error ??= `${flag} requires a non-empty value`
       else if (flag === '--name') options.name = value
