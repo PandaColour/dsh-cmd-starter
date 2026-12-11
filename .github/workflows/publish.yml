@@ -41,7 +41,19 @@ jobs:
       - name: Run tests
         run: npm test
 
+      # Pushing a tag for an already-published version (for example one released
+      # through staged publishing) must not fail the workflow.
+      - name: Check whether this version is already published
+        id: published
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "dsh-cmd-starter@$version" version >/dev/null 2>&1; then
+            echo "dsh-cmd-starter@$version is already on the registry; skipping publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Trusted publishing: the npm CLI exchanges this job's OIDC token for a
       # short-lived registry credential, so no npm token exists in the workflow.
       - name: Publish with provenance
+        if: steps.published.outputs.skip != 'true'
         run: npm publish --provenance
