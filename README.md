@@ -138,7 +138,9 @@ source 正在**另一个进程**里跑 turn 时也可以 fork：读取走持久�
 
 ## 语义与边界
 
-- `--append-prompt` 通过 Agent 作用域的 `systemPrompt.section()` 注入，不修改全局 profile，不追加为用户消息；`--append-prompt-file <path>` 在启动时读取该 UTF-8 文件（相对当前工作目录），内容原样参与同一个 section，多个 `--append-prompt` / `--append-prompt-file` 按命令行顺序用空行拼接。文件不存在、不可读或含 NUL 字节时在创建 Agent 之前就报错退出，不会发起模型请求。下次调用未传这个参数就不再注入；`{{…}}` 等文本原样传入；实际模型请求仍可能被官方日志记录。
+- `--append-prompt` 通过 Agent 作用域的 `systemPrompt.section()` 注入，不修改全局 profile，不追加为用户消息；`--append-prompt-file <path>` 在启动时读取该 UTF-8 文件，参与同一个 section，多个 `--append-prompt` / `--append-prompt-file` 按命令行顺序用空行拼接。文件不存在、不可读或含 NUL 字节时在创建 Agent 之前就报错退出，不会发起模型请求。下次调用未传这个参数就不再注入；`{{…}}` 等文本原样传入；实际模型请求仍可能被官方日志记录。
+- 路径按平台解析：相对路径基于进程工作目录；Windows 上 `\` 和 `/` 都可用，支持盘符、UNC（`\\server\share`）和盘符相对路径；`~`、`~/`、`~\` 会展开到用户主目录（PowerShell / cmd.exe 不会替你展开 `~`，所以这里自己处理）。只有 `~` 前缀会被归一化，其他反斜杠在 POSIX 上仍是普通文件名字符。
+- 文件内容会去掉 UTF-8 BOM 并把 `CRLF`/`CR` 统一成 `LF`，让同一份提示词在 Windows、macOS、Linux 上注入结果一致；`--append-prompt` 的内联文本保持原样、不做改写。
 - `--name` 保存在 `$DSH_HOME/cmd-starter/aliases.json`。`--session-id` 先解析别名，再由官方验证会话、工作目录和恢复条件。文件采用原子替换；不同进程同时修改别名表仍可能覆盖彼此的改动，批量并发任务宜直接使用 session id。
 - 模型覆盖通过公开的 `agent/created` 生命周期和 `agent.model.select()` 生效，只应用到本次主 Agent；子 Agent 使用官方配置与继承规则。下一次通过插件启动时，未指定的推理强度恢复 profile / 模型默认值；选择记录仍保留在官方会话历史里。
 - JSON 字段、事件顺序、工具执行、子 Agent 等待、flush 和退出行为全部跟随所安装的官方 headless。插件不再维护 JSON projector 或独立执行循环。
