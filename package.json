@@ -1,6 +1,6 @@
 {
   "name": "dsh-cmd-starter",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Extra CLI flags for official DeepSeek Harness headless: session aliases, continue, forking, appended prompts and per-run model overrides.",
   "license": "MIT",
   "author": "PandaColour <panda.colour@qq.com>",
@@ -46,19 +46,19 @@
   },
   "engines": {
     "node": "^22.19 || >=24",
-    "dsh": "^0.2.2-rc.5"
+    "dsh": "^0.3.0-rc.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-agent": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-agent-default-model": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-cmdline": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-headless": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-home-paths": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-llm": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-session-persistence": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-session-query": "^0.2.2-rc.5",
-    "@deepseek-ai/dsh-system-prompt": "^0.2.2-rc.5"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-agent": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-agent-default-model": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-cmdline": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-headless": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-persistence": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-session-query": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-system-prompt": "^0.3.0-rc.1"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

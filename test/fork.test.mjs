@@ -23,6 +23,8 @@ function context(events, overrides = {}) {
       writes.created++
       writes.header = header
       writes.inherited = options?.inheritedEventCount
+      writes.parentSource = options?.parentSource
+      writes.events.push(...(options?.parentSource?.events ?? []))
       return {
         append: async batch => { writes.events.push(...batch) },
         flush: async () => {},
@@ -31,13 +33,7 @@ function context(events, overrides = {}) {
     },
   }
   const ctx = {
-    sessions: {
-      get: () => undefined,
-      prepare: (id, options) => {
-        writes.prepared = options
-        return { header: { id, isSeeded: true, cwd: '/tmp/work' } }
-      },
-    },
+    sessions: { get: () => undefined },
     sessionQuery: {
       observeSession: async () => ({
         header: { cwd: '/tmp/work' },
@@ -63,10 +59,11 @@ test('fork copies the latest completed turn and writes a standalone child', asyn
   ])
   assert.deepEqual(writes.events.at(-1).data, { inherited: true })
   assert.equal(writes.inherited, 5)
-  assert.equal(writes.prepared.inheritedEventCount, 5)
-  assert.equal(writes.prepared.meta.isSeeded, true)
-  assert.equal(writes.prepared.meta.cwd, '/tmp/work')
-  assert.equal(writes.prepared.meta.parentSession, undefined)
+  assert.equal(writes.header.isSeeded, true)
+  assert.equal(writes.header.cwd, '/tmp/work')
+  assert.equal(writes.header.parentSession, undefined)
+  assert.equal(writes.parentSource.endSeq, 5)
+  assert.equal(writes.parentSource.sessionId, 'source')
   assert.equal(writes.closed, 1)
 })
 

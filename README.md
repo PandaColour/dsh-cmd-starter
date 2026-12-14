@@ -29,7 +29,7 @@
 
 ## 安装与升级
 
-要求 Node `^22.19 || >=24`；本版本在官方 dsh **0.2.2-rc.5** 上验证，声明兼容 `^0.2.2-rc.5`。
+要求 Node `^22.19 || >=24`；本版本在官方 dsh **0.3.0-rc.1** 上验证，声明兼容 `^0.3.0-rc.1`。`0.4.0` 及更早版本面向 dsh 0.2.x，不能装在 0.3.0 上。
 
 ```sh
 # npm（推荐）
@@ -39,7 +39,7 @@ dsh plugin --profile headless add dsh-cmd-starter@0.4.0
 dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.0
 ```
 
-`0.4.0` 加入了 fork 模式，已发布到 npm；本地开发也可以直接用本仓库路径安装（`link:` 或绝对路径）。
+`0.4.0` 加入了 fork 模式，`0.5.0` 适配 dsh 0.3.0-rc.1。`0.5.0` 尚未发布到 npm；在 0.3.0 上请用本仓库路径安装（`link:` 或绝对路径）。
 
 **只在 headless profile 安装，不要装进 web profile。** 插件会把进程 argv 交给官方 headless 参数解析器，而 web 自己的 `--port`、`--host`、`--no-open`、`--public-url` 等参数对 headless 是未知选项，启动会直接失败：
 

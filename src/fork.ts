@@ -9,9 +9,8 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
-import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
+import { SessionLogOffset, SessionSeq, buildForkSeed, buildSessionHeader } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionId, SessionSeq as SessionSeqType } from '@deepseek-ai/dsh-session'
-import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
 import { SessionQueryError } from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-session-persistence'
@@ -132,26 +131,25 @@ export async function runFork(
   const childId = `session-${randomUUID()}` as SessionId
   const inherited = SessionLogOffset(cut + 1)
 
-  let prepared
+  let header
   try {
-    prepared = ctx.sessions.prepare(childId, {
-      seed,
-      inheritedEventCount: inherited,
-      meta: {
-        ...(observation.header.cwd === undefined ? {} : { cwd: observation.header.cwd }),
-        isSeeded: true,
-      },
+    header = buildSessionHeader(childId, {
+      ...(observation.header.cwd === undefined ? {} : { cwd: observation.header.cwd }),
+      isSeeded: true,
     })
   } catch (error) {
-    throw new ForkError('fork/failed', `cannot prepare child session: ${messageOf(error)}`)
+    throw new ForkError('fork/failed', `cannot build child header: ${messageOf(error)}`)
   }
 
   // Persist the child by itself: no Agent, no loop, no model request. The seed
-  // already carries the inherited marker and the closers for an open cut.
+  // already carries the inherited marker and the closers for an open cut; the
+  // backend writes it as the child's fork history.
   let handle
   try {
-    handle = await persistence.create(prepared.header, { inheritedEventCount: inherited })
-    await handle.append(seed)
+    handle = await persistence.create(header, {
+      inheritedEventCount: inherited,
+      parentSource: { sessionId: sourceId, endSeq: inherited, events: seed },
+    })
     await handle.flush()
   } catch (error) {
     await handle?.close().catch(() => {})
