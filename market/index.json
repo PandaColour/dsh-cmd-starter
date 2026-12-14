@@ -29,7 +29,7 @@
         "en": "Session aliases, --continue, repeated --append-prompt and per-run model overrides for the official dsh headless command line.",
         "zh": "为官方 dsh headless 增加会话别名、--continue、可重复的 --append-prompt 和单次运行的模型覆盖。"
       },
-      "icon": "https://raw.githubusercontent.com/PandaColour/dsh-cmd-starter/v0.4.1/icon.svg",
+      "icon": "https://raw.githubusercontent.com/PandaColour/dsh-cmd-starter/v0.4.2/icon.svg",
       "author": "PandaColour",
       "homepage": "https://github.com/PandaColour/dsh-cmd-starter",
       "repository": {
@@ -46,6 +46,16 @@
         ]
       },
       "versions": [
+        {
+          "version": "0.4.2",
+          "publishTimestamp": 1797245724,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.1"
+          }
+        },
         {
           "version": "0.4.1",
           "publishTimestamp": 1797245104,
