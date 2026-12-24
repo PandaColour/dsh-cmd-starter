@@ -29,25 +29,20 @@
 
 ## 安装与升级
 
-当前源码支持 DSH `^0.3.0-rc.1 || ^0.4.0-alpha.1`，已在 `0.3.0-rc.5` 和 `0.4.0-alpha.1` 上验证。插件要求 Node `^22.19 || >=24`，还需满足所用 DSH 版本的 Node 要求。
-
-**DSH 0.4 用户请使用包含本次适配的源码。** 已发布的插件 `dsh-cmd-starter@0.4.2` 仅支持 DSH 0.3 系列。可在当前仓库根目录安装本地插件。
-
-```sh
-dsh plugin --profile headless add "$PWD"
-```
-
-使用 DSH 0.3 的用户也可以安装已发布的插件。
+插件 `0.4.3` 支持 DSH `^0.3.0-rc.1 || ^0.4.0-alpha.1`，已在 `0.3.0-rc.5` 和 `0.4.0-alpha.1` 上验证。插件要求 Node `^22.19 || >=24`，还需满足所用 DSH 版本的 Node 要求。
 
 ```sh
 # npm（推荐）
-dsh plugin --profile headless add dsh-cmd-starter@0.4.2
+dsh plugin --profile headless add dsh-cmd-starter@0.4.3
 
 # 或直接从 GitHub 标签安装
-dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.2
+dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.3
+
+# 本地开发时，在仓库根目录安装
+dsh plugin --profile headless add "$PWD"
 ```
 
-插件 `0.4.0` 加入了 fork 模式，`0.4.1` 起适配 DSH 0.3。
+插件 `0.4.0` 加入了 fork 模式，`0.4.1` 起支持 DSH 0.3，`0.4.3` 起同时支持 DSH 0.3 和 0.4。
 
 **只在 headless profile 安装，不要装进 web profile。** 插件会把进程 argv 交给官方 headless 参数解析器，而 web 自己的 `--port`、`--host`、`--no-open`、`--public-url` 等参数对 headless 是未知选项，启动会直接失败：
 
@@ -67,7 +62,7 @@ Web 的分支（fork）由官方 session-controller 提供，不需要这个插�
 2. 「索引 URL」填 `https://raw.githubusercontent.com/PandaColour/dsh-cmd-starter/main/market/index.json`；
 3. 点「添加」，索引里的版本即可一键安装或更新。
 
-索引由第三方（本仓库）提供，安装后的插件以你的权限运行，只添加你信任的来源。索引中每个版本都固定在仓库的一个提交上，不经由索引内容执行代码。
+索引由第三方（本仓库）提供，安装后的插件以你的权限运行，只添加你信任的来源。索引固定了每个版本对应的 npm 包版本或 Git 提交。
 
 ## 用法
 
