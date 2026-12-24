@@ -5,7 +5,7 @@
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-4D6BFE.svg)](https://github.com/topics/dsh-plugin)
 [![node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933.svg)](https://nodejs.org)
 
-为官方 DeepSeek Harness headless 补充会话别名、临时提示词、模型参数和会话 fork。**0.3.0 直接使用官方执行循环**，不再复制会话恢复、工具执行或 JSON 输出逻辑。
+为官方 DeepSeek Harness headless 补充会话别名、临时提示词、模型参数和会话 fork。会话恢复、工具执行和 JSON 输出使用官方执行循环。
 
 > **社区插件，非官方收录。** DeepSeek Harness 官方目前不接受外部 PR，也没有第三方上架通道；本项目按官方推荐的社区方式发布（GitHub 仓库 + `dsh-plugin` topic + 可选的插件索引），与 DeepSeek 官方无隶属关系。
 
@@ -29,7 +29,15 @@
 
 ## 安装与升级
 
-要求 Node `^22.19 || >=24`；本版本在官方 dsh **0.3.0-rc.1** 上验证，声明兼容 `^0.3.0-rc.1`。`0.4.0` 及更早版本面向 dsh 0.2.x，不能装在 0.3.0 上。
+当前源码支持 DSH `^0.3.0-rc.1 || ^0.4.0-alpha.1`，已在 `0.3.0-rc.5` 和 `0.4.0-alpha.1` 上验证。插件要求 Node `^22.19 || >=24`，还需满足所用 DSH 版本的 Node 要求。
+
+**DSH 0.4 用户请使用包含本次适配的源码。** 已发布的插件 `dsh-cmd-starter@0.4.2` 仅支持 DSH 0.3 系列。可在当前仓库根目录安装本地插件。
+
+```sh
+dsh plugin --profile headless add "$PWD"
+```
+
+使用 DSH 0.3 的用户也可以安装已发布的插件。
 
 ```sh
 # npm（推荐）
@@ -39,7 +47,7 @@ dsh plugin --profile headless add dsh-cmd-starter@0.4.2
 dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.2
 ```
 
-`0.4.0` 加入了 fork 模式，`0.4.1` 起适配 dsh 0.3.0；`0.4.2` 只修正 README 里的安装版本。本地开发也可以直接用本仓库路径安装（`link:` 或绝对路径）。
+插件 `0.4.0` 加入了 fork 模式，`0.4.1` 起适配 DSH 0.3。
 
 **只在 headless profile 安装，不要装进 web profile。** 插件会把进程 argv 交给官方 headless 参数解析器，而 web 自己的 `--port`、`--host`、`--no-open`、`--public-url` 等参数对 headless 是未知选项，启动会直接失败：
 
@@ -108,7 +116,7 @@ dsh --profile headless --session-id <source> --fork --at-seq 1674 --json
 
 `--at-seq` 是 source 的精确事件序号（不是 turn 号）：child 的继承前缀就是 `<= atSeq` 的事件；落在 open turn 内时由官方同样的规则补上 forked closers。省略时取最近一个 completed turn 的结尾，因此不会包含 source 正在执行的 turn。
 
-source 正在**另一个进程**里跑 turn 时也可以 fork：读取走持久化的只读句柄，不取写 lease，不 resume source。拿不到可 fork 的前缀就返回错误，绝不冒险写 source。
+source 正在**另一个进程**里跑 turn 时也可以 fork。插件只读源会话，由 DSH 的 `SessionData.fork()` 创建子会话并处理不同版本的存储格式。读取时临时补出的结束事件不会被当作已完成的一轮，也不能用作 `--at-seq` 的截点。
 
 `--fork` 只接受 `--session-id`、`--at-seq`、`--json`；传任务正文、`-c`、`--name`、`--append-prompt` 或模型覆盖都会报 `fork/usage`。
 

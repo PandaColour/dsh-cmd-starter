@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { buildForkCreation } from '@deepseek-ai/dsh-session-data'
 
 const { runFork, latestCompletedPrefixBoundary, ForkError } = await import('../lib/fork.js')
 const { SessionQueryError } = await import('@deepseek-ai/dsh-session-query')
@@ -15,20 +16,31 @@ function closedTurnLog() {
   ]
 }
 
-function context(events, overrides = {}) {
-  const writes = { events: [], inherited: undefined, closed: 0, created: 0 }
-  const persistence = {
-    stat: async () => ({ formatStatus: 'current' }),
-    create: async (header, options) => {
+function context(events, { persistedEventCount, fail } = {}) {
+  const writes = { events: [], closed: 0, flushed: 0, created: 0, disposed: 0 }
+  const persistence = { stat: async () => ({ formatStatus: 'current' }) }
+  const data = {
+    header: { id: 'source', cwd: '/tmp/work' },
+    persistedEventCount,
+    snapshotEvents: () => events,
+    readEvents: async (from, to) => events.slice(from, to),
+    async fork(id, options) {
       writes.created++
-      writes.header = header
-      writes.inherited = options?.inheritedEventCount
-      writes.parentSource = options?.parentSource
-      writes.events.push(...(options?.parentSource?.events ?? []))
+      if (fail === 'fork') throw new Error('fork failed')
+      const creation = buildForkCreation(this, id, options)
+      writes.header = creation.header
+      writes.inherited = creation.options.inheritedEventCount
+      writes.parentSource = creation.options.parentSource
+      writes.events = creation.options.seed
       return {
-        append: async batch => { writes.events.push(...batch) },
-        flush: async () => {},
-        close: async () => { writes.closed++ },
+        async flush() {
+          writes.flushed++
+          if (fail === 'flush') throw new Error('flush failed')
+        },
+        async close() {
+          writes.closed++
+          if (fail === 'close') throw new Error('close failed')
+        },
       }
     },
   }
@@ -36,13 +48,11 @@ function context(events, overrides = {}) {
     sessions: { get: () => undefined },
     sessionQuery: {
       observeSession: async () => ({
-        header: { cwd: '/tmp/work' },
-        events,
-        [Symbol.dispose]() {},
+        header: data.header, events, data, persistedEventCount, cursor: events.length - 1,
+        [Symbol.dispose]() { writes.disposed++ },
       }),
     },
     get: name => (name === 'sessionPersistence' ? persistence : undefined),
-    ...overrides,
   }
   return { ctx, writes, persistence }
 }
@@ -64,7 +74,10 @@ test('fork copies the latest completed turn and writes a standalone child', asyn
   assert.equal(writes.header.parentSession, undefined)
   assert.equal(writes.parentSource.endSeq, 5)
   assert.equal(writes.parentSource.sessionId, 'source')
+  assert.equal(writes.header.id, result.sessionId)
+  assert.equal(writes.flushed, 1)
   assert.equal(writes.closed, 1)
+  assert.equal(writes.disposed, 1)
 })
 
 test('explicit at-seq truncates inclusively and is echoed', async () => {
@@ -150,3 +163,34 @@ test('an eventless source never yields a child', async () => {
   })
   assert.equal(second.writes.created, 0)
 })
+
+test('the default boundary ignores the synthetic end of an interrupted turn', async () => {
+  const events = [...closedTurnLog(),
+    { type: 'turn/start', seq: 5, time: 6, data: {} },
+    { type: 'turn/end', seq: 6, time: 7, data: { reason: 'interrupted' } },
+  ]
+  const { ctx, writes } = context(events, { persistedEventCount: 6 })
+  await runFork(ctx, { sessionId: 'source' })
+  assert.equal(writes.inherited, 5)
+  assert.equal(writes.disposed, 1)
+})
+
+test('a synthetic end is neither a completed first turn nor a valid explicit cut', async () => {
+  const { ctx, writes } = context(closedTurnLog(), { persistedEventCount: 4 })
+  await assert.rejects(runFork(ctx, { sessionId: 'source' }), { code: 'fork/unavailable' })
+  await assert.rejects(runFork(ctx, { sessionId: 'source', atSeq: 4 }), { code: 'fork/at-seq-invalid' })
+  assert.equal(writes.created, 0)
+  assert.equal(writes.disposed, 2)
+})
+
+for (const fail of ['fork', 'flush', 'close']) {
+  test(`a ${fail} failure releases the source and any child without retrying`, async () => {
+    const { ctx, writes } = context(closedTurnLog(), { fail })
+    await assert.rejects(runFork(ctx, { sessionId: 'source' }), {
+      code: 'fork/failed', exitCode: 9, message: new RegExp(`${fail} failed`),
+    })
+    assert.equal(writes.created, 1)
+    assert.equal(writes.closed, fail === 'fork' ? 0 : 1)
+    assert.equal(writes.disposed, 1)
+  })
+}

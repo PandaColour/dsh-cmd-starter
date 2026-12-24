@@ -9,7 +9,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
-import { SessionLogOffset, SessionSeq, buildForkSeed, buildSessionHeader } from '@deepseek-ai/dsh-session'
+import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionId, SessionSeq as SessionSeqType } from '@deepseek-ai/dsh-session'
 import { SessionQueryError } from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-session-query'
@@ -111,56 +111,44 @@ export async function runFork(
     throw new ForkError('fork/failed', `fork source unavailable: ${messageOf(error)}`)
   }
 
-  const events = observation.events
-  const boundary = request.atSeq === undefined
-    ? latestCompletedPrefixBoundary(events)
-    : SessionSeq(request.atSeq)
-  if (boundary === undefined) {
-    throw new ForkError('fork/unavailable', `session "${request.sessionId}" has no completed turn to fork from`)
-  }
-  const cut = Number(boundary)
-  if (events[cut]?.seq !== boundary) {
-    const last = events.at(-1)?.seq
-    throw new ForkError(
-      'fork/at-seq-invalid',
-      `event ${String(request.atSeq)} does not exist in session "${request.sessionId}" (last seq: ${String(last ?? 'none')})`,
-    )
-  }
-
-  const seed = buildForkSeed(events, boundary)
-  const childId = `session-${randomUUID()}` as SessionId
-  const inherited = SessionLogOffset(cut + 1)
-
-  let header
   try {
-    header = buildSessionHeader(childId, {
-      ...(observation.header.cwd === undefined ? {} : { cwd: observation.header.cwd }),
-      isSeeded: true,
-    })
-  } catch (error) {
-    throw new ForkError('fork/failed', `cannot build child header: ${messageOf(error)}`)
-  }
+    // Cold reads may append in-memory closers for an interrupted turn. A live
+    // Session can advance after observation. Only fork the observed stored cut.
+    const limit = observation.persistedEventCount ?? SessionLogOffset(observation.cursor + 1)
+    const events = await observation.data.readEvents(undefined, limit)
+    const boundary = request.atSeq === undefined
+      ? latestCompletedPrefixBoundary(events)
+      : SessionSeq(request.atSeq)
+    if (boundary === undefined) {
+      throw new ForkError('fork/unavailable', `session "${request.sessionId}" has no completed turn to fork from`)
+    }
+    if (events[boundary]?.seq !== boundary) {
+      const last = events.at(-1)?.seq
+      throw new ForkError(
+        'fork/at-seq-invalid',
+        `event ${String(request.atSeq)} does not exist in session "${request.sessionId}" (last seq: ${String(last ?? 'none')})`,
+      )
+    }
 
-  // Persist the child by itself: no Agent, no loop, no model request. The seed
-  // already carries the inherited marker and the closers for an open cut; the
-  // backend writes it as the child's fork history.
-  let handle
-  try {
-    handle = await persistence.create(header, {
-      inheritedEventCount: inherited,
-      parentSource: { sessionId: sourceId, endSeq: inherited, events: seed },
-    })
-    await handle.flush()
+    // SessionData owns the inherited prefix, open-turn closers and the backend's
+    // version-specific storage format. No Agent or model request is needed.
+    const childId = `session-${randomUUID()}` as SessionId
+    const child = await observation.data.fork(childId, { at: boundary })
+    try {
+      await child.flush()
+    } finally {
+      await child.close()
+    }
+    return {
+      sourceSessionId: request.sessionId,
+      sessionId: childId,
+      ...(request.atSeq === undefined ? {} : { atSeq: request.atSeq }),
+    }
   } catch (error) {
-    await handle?.close().catch(() => {})
-    throw new ForkError('fork/failed', `cannot persist child session: ${messageOf(error)}`)
-  }
-  await handle.close()
-
-  return {
-    sourceSessionId: request.sessionId,
-    sessionId: childId,
-    ...(request.atSeq === undefined ? {} : { atSeq: request.atSeq }),
+    if (error instanceof ForkError) throw error
+    throw new ForkError('fork/failed', `cannot fork session: ${messageOf(error)}`)
+  } finally {
+    observation[Symbol.dispose]()
   }
 }
 
