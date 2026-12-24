@@ -166,27 +166,20 @@ npm pack --dry-run
 
 ## 发布与维护
 
-`0.3.1` 和 `0.4.0` 都是通过 npm 的 staged publishing 发布的。这条路不需要长期 token，也不要求你装验证器之外的东西：**stage 不需要 2FA，approve 需要一次人工 2FA**。
+本包已在 npm 上配置 [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)。npm 信任 `PandaColour/dsh-cmd-starter` 仓库的 [`publish.yml`](.github/workflows/publish.yml)，未指定 GitHub Environment。工作流用 GitHub OIDC 身份换取短期发布凭证，无需保存长期 npm 令牌。
 
-首次发布（包还不存在）不能用 `npm publish` 直接发：网页登录拿到的 session token 不允许 publish，npm 也不会把发布用的 OTP 发到邮箱。可行流程是：
+**只验证鉴权**时，在 [Actions → Publish to npm](https://github.com/PandaColour/dsh-cmd-starter/actions/workflows/publish.yml) 里选择 **Run workflow**，选 `main` 并勾选 **Verify npm authentication without publishing**。此模式仅验证凭证交换，跳过发布任务。未勾选时会执行正常发版流程。
 
-1. 先把版本 stage 上去（普通登录态即可，不需要 2FA）：
-
-```sh
-npm stage publish
-```
-
-2. 打开包页面的「Review it in Staged Packages」，或在终端执行 `npm stage approve <stage-id>`，用验证器 / 安全密钥完成一次 2FA，版本才真正发布。
-3. 在 npmjs.com 的包页面 → **Settings → Trusted Publisher → GitHub Actions** 绑定：Owner `PandaColour`、Repository `dsh-cmd-starter`、Workflow `publish.yml`、Environment 留空。
-4. 绑定之后，每次发版只改 `package.json` 版本、提交并打 tag：
+**正式发布**时，在 `main` 上同步更新 `package.json` 和 `package-lock.json` 的版本，检查 README 安装命令，重新构建并提交 `lib/`。确认测试通过、改动已提交后，推送与包版本一致的标签。
 
 ```sh
-git tag v0.3.2 && git push origin main --tags
+version=$(node -p "require('./package.json').version")
+git tag -a "v$version" -m "v$version" && git push --atomic origin main "refs/tags/v$version"
 ```
 
-[`.github/workflows/publish.yml`](.github/workflows/publish.yml) 会在 tag 上跑测试、校验 tag 与 `package.json` 版本一致，再用 OIDC 和 provenance 直接发布，不需要 approve；仓库里不保存任何 npm token。
+工作流会校验标签、安装依赖并运行测试。若该版本已经上架，就跳过发布。新版本通过 `npm publish --provenance` 直接发布，无需人工审批。
 
-首次 staging 会给新包名生成一个 `0.0.0-stage` 占位版本，批准后 `latest` 指向真实版本，占位版可以在 Settings 里 deprecate 掉。
+自动发布不可用时，可从已验证的标签打包，运行 `npm stage publish <压缩包路径>`。等待 npm 自动审核完成，再运行 `npm stage approve <stage-id>` 并完成双重验证。
 
 发布后同步更新 [`market/index.json`](market/index.json)：给新版本加一条 `npm` source，让「发现」页优先从 registry 安装。
 

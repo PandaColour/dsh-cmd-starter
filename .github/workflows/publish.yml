@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Verify npm authentication without publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,8 +19,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify npm trusted publishing
+    if: inputs.verify_only
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Exchange the GitHub identity for an npm token
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const idToken = await core.getIDToken('npm:registry.npmjs.org')
+            const response = await fetch('https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/dsh-cmd-starter', {
+              method: 'POST',
+              redirect: 'error',
+              headers: { Authorization: `Bearer ${idToken}` },
+            })
+            if (!response.ok) throw new Error(`npm OIDC exchange failed (HTTP ${response.status})`)
+            const { token } = await response.json()
+            if (typeof token !== 'string' || !token) throw new Error('npm did not issue a token')
+            core.info('npm issued a short-lived token for dsh-cmd-starter. No package was published.')
+
   publish:
     name: Publish
+    if: ${{ !inputs.verify_only }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out the release
