@@ -48,11 +48,9 @@
       "versions": [
         {
           "version": "0.4.3",
-          "publishTimestamp": 1798082180,
+          "publishTimestamp": 1798085325,
           "source": {
-            "type": "git",
-            "url": "https://github.com/PandaColour/dsh-cmd-starter",
-            "commit": "663754b058136ccb092ef43e8f0de67871e85fdd"
+            "type": "npm"
           },
           "engines": {
             "dsh": "^0.3.0-rc.1 || ^0.4.0-alpha.1"

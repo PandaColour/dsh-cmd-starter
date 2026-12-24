@@ -32,7 +32,10 @@
 插件 `0.4.3` 支持 DSH `^0.3.0-rc.1 || ^0.4.0-alpha.1`，已在 `0.3.0-rc.5` 和 `0.4.0-alpha.1` 上验证。插件要求 Node `^22.19 || >=24`，还需满足所用 DSH 版本的 Node 要求。
 
 ```sh
-# DSH 0.3 和 0.4 均可从 GitHub 标签安装
+# npm（推荐）
+dsh plugin --profile headless add dsh-cmd-starter@0.4.3
+
+# 或直接从 GitHub 标签安装
 dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.3
 
 # 本地开发时，在仓库根目录安装
