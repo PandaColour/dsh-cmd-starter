@@ -29,14 +29,16 @@
 
 ## 安装与升级
 
-插件 `0.4.3` 支持 DSH `^0.3.0-rc.1 || ^0.4.0-alpha.1`，已在 `0.3.0-rc.5` 和 `0.4.0-alpha.1` 上验证。插件要求 Node `^22.19 || >=24`，还需满足所用 DSH 版本的 Node 要求。
+插件 `0.4.4` 支持 DSH `^0.3.0-rc.1 || ^0.4.0-alpha.1`，已在 `0.3.0-rc.5`、`0.4.0-rc.1` 和 `0.4.0-rc.2` 上验证。插件要求 Node `^22.19 || >=24`，还需满足所用 DSH 版本的 Node 要求。
+
+`0.4.4` 新增对 Cordis `~4.3.0` 的支持，并修复了恢复会话时附加提示词残留的问题。
 
 ```sh
 # npm（推荐）
-dsh plugin --profile headless add dsh-cmd-starter@0.4.3
+dsh plugin --profile headless add dsh-cmd-starter@0.4.4
 
 # 或直接从 GitHub 标签安装
-dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.3
+dsh plugin --profile headless add github:PandaColour/dsh-cmd-starter#v0.4.4
 
 # 本地开发时，在仓库根目录安装
 dsh plugin --profile headless add "$PWD"
@@ -141,7 +143,8 @@ source 正在**另一个进程**里跑 turn 时也可以 fork。插件只读源�
 
 ## 语义与边界
 
-- `--append-prompt` 通过 Agent 作用域的 `systemPrompt.section()` 注入，不修改全局 profile，不追加为用户消息；`--append-prompt-file <path>` 在启动时读取该 UTF-8 文件，参与同一个 section，多个 `--append-prompt` / `--append-prompt-file` 按命令行顺序用空行拼接。文件不存在、不可读或含 NUL 字节时在创建 Agent 之前就报错退出，不会发起模型请求。下次调用未传这个参数就不再注入；`{{…}}` 等文本原样传入；实际模型请求仍可能被官方日志记录。
+- `--append-prompt` 和 `--append-prompt-file <path>` 通过主 Agent 的 `systemPrompt.section()` 追加系统提示词，不改全局 profile。多个参数按命令行顺序用空行拼接，`{{…}}` 等文本原样传入。文件不存在、不可读或含 NUL 字节时，在创建 Agent 之前报错退出，不会发起模型请求。
+- 用 `--session-id` 或 `--continue` 恢复会话时，新传入的附加提示词会替换旧内容。如果未传 `--append-prompt` 和 `--append-prompt-file`，DSH 会通知模型撤销先前的附加指令。撤销不会删除历史消息或日志，原文仍可能出现在模型收到的上下文中。
 - 路径按平台解析：相对路径基于进程工作目录；Windows 上 `\` 和 `/` 都可用，支持盘符、UNC（`\\server\share`）和盘符相对路径；`~`、`~/`、`~\` 会展开到用户主目录（PowerShell / cmd.exe 不会替你展开 `~`，所以这里自己处理）。只有 `~` 前缀会被归一化，其他反斜杠在 POSIX 上仍是普通文件名字符。
 - 文件内容会去掉 UTF-8 BOM 并把 `CRLF`/`CR` 统一成 `LF`，让同一份提示词在 Windows、macOS、Linux 上注入结果一致；`--append-prompt` 的内联文本保持原样、不做改写。
 - `--name` 保存在 `$DSH_HOME/cmd-starter/aliases.json`。`--session-id` 先解析别名，再由官方验证会话、工作目录和恢复条件。文件采用原子替换；不同进程同时修改别名表仍可能覆盖彼此的改动，批量并发任务宜直接使用 session id。

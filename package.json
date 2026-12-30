@@ -1,6 +1,6 @@
 {
   "name": "dsh-cmd-starter",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Extra CLI flags for official DeepSeek Harness headless: session aliases, continue, forking, appended prompts and per-run model overrides.",
   "license": "MIT",
   "author": "PandaColour <panda.colour@qq.com>",
@@ -49,7 +49,7 @@
     "dsh": "^0.3.0-rc.1 || ^0.4.0-alpha.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0 || ~4.2.2-alpha.3",
+    "@deepseek-ai/cordis": "~4.2.0 || ~4.2.2-alpha.3 || ~4.3.0",
     "@deepseek-ai/dsh-agent": "^0.3.0-rc.1 || ^0.4.0-alpha.1",
     "@deepseek-ai/dsh-agent-default-model": "^0.3.0-rc.1 || ^0.4.0-alpha.1",
     "@deepseek-ai/dsh-cmdline": "^0.3.0-rc.1 || ^0.4.0-alpha.1",

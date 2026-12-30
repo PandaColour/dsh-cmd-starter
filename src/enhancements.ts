@@ -38,10 +38,12 @@ export function installEnhancements(ctx: Context, options: EnhancementRequest, s
       })
     }
     if (options.maxTokens !== undefined) agent.options.maxTokens = options.maxTokens
-    if (options.appendPrompts.length) {
+    // On resume, omitting a section leaves its committed instructions in force.
+    // Empty text lets DSH retract a previous value once, without rewriting history.
+    if (options.appendPrompts.length || sessionId !== undefined) {
       const prompt = agent.ctx.get('systemPrompt')
-      if (!prompt) throw new Error('--append-prompt requires the systemPrompt service')
-      prompt.section({ name: 'cmd-starter-append', order: 900, interpolate: false, text: options.appendPrompts.join(APPEND_PROMPT_SEPARATOR) })
+      if (!prompt && options.appendPrompts.length) throw new Error('--append-prompt requires the systemPrompt service')
+      prompt?.section({ name: 'cmd-starter-append', order: 900, interpolate: false, text: options.appendPrompts.join(APPEND_PROMPT_SEPARATOR) })
     }
     if (options.name !== undefined) writeAlias(options.name, agent.session.id)
   })
